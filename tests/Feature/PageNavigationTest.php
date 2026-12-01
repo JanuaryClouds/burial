@@ -150,4 +150,54 @@ class PageNavigationTest extends TestCase
         @$document->loadHTML($html);
         $this->assertSame(0, (new \DOMXPath($document))->query('//a[@*[name()="wire:navigate"]]')->length);
     }
+
+    public function test_compact_header_navigation_only_links_to_the_immediate_parent(): void
+    {
+        $this->navigation('client.edit', ['client' => 'client-123'], label: 'Edit Client');
+
+        $html = Blade::render('<x-page-navigation :compact="true" current-label="Edit Client" />');
+        $document = new \DOMDocument;
+        @$document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+
+        $this->assertStringContainsString('page-navigation--compact', $html);
+        $this->assertStringNotContainsString('Today is', $html);
+        $this->assertSame(1, $xpath->query('//a[@*[name()="wire:navigate"]]')->length);
+        $this->assertSame('Client details', trim($xpath->query('//a')->item(0)->textContent));
+        $this->assertStringNotContainsString('Edit Client', $html);
+        $this->assertSame(1, $xpath->query('//a')->length);
+        $this->assertSame(route('client.show', 'client-123'), $xpath->query('//a')->item(0)->getAttribute('href'));
+    }
+
+    public function test_compact_top_level_header_has_no_subtitle_or_empty_navigation(): void
+    {
+        $this->navigation('dashboard');
+
+        $html = Blade::render('<x-page-navigation :compact="true" />');
+
+        $this->assertStringNotContainsString('Today is', $html);
+        $this->assertStringNotContainsString('<nav', $html);
+        $this->assertSame('', trim($html));
+    }
+
+    public function test_mobile_back_links_limit_long_labels_without_losing_the_full_accessible_name(): void
+    {
+        $label = 'A very long beneficiary family member description <script>alert(1)</script>';
+        $items = [
+            ['label' => $label, 'url' => route('beneficiary.index'), 'navigate' => true],
+            ['label' => 'Edit Family Member', 'url' => null],
+        ];
+
+        $html = Blade::render('<x-page-navigation :items="$items" class="d-lg-none" />', ['items' => $items]);
+        $document = new \DOMDocument;
+        @$document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+        $back = $xpath->query('//nav/a')->item(0);
+
+        $this->assertSame('A very long beneficiary family m...', trim($back->textContent));
+        $this->assertSame('Back to '.$label, $back->getAttribute('aria-label'));
+        $this->assertSame($label, $back->getAttribute('title'));
+        $this->assertStringContainsString('d-lg-none', $xpath->query('//nav')->item(0)->getAttribute('class'));
+        $this->assertSame(0, $xpath->query('//script')->length);
+    }
 }
