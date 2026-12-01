@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Address;
 use App\Models\Application;
+use App\Models\Client;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EnvironmentFixtures;
@@ -92,5 +94,28 @@ class SpaNavigationTest extends TestCase
         $this->withHeader('X-Livewire-Navigate', '')->get(route('application.show', $application))
             ->assertRedirect(route('dashboard'))
             ->assertSessionHas('error', 'You do not have permission to access this page.');
+    }
+
+    public function test_nested_pages_move_desktop_breadcrumbs_into_the_header_and_keep_mobile_navigation(): void
+    {
+        $owner = $this->citizen();
+        $client = Client::factory()->create(['user_id' => $owner->id]);
+        Address::factory()->for($client, 'addressable')->create([
+            'region_code' => '130000000', 'region_name' => 'NCR',
+            'municipality_code' => '137607000', 'municipality_name' => 'Taguig City',
+            'barangay_code' => '137607001', 'barangay_name' => 'Bagumbayan',
+        ]);
+
+        $response = $this->withHeader('X-Livewire-Navigate', '')->get(route('client.show', $client));
+
+        $response->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $header = $xpath->query('//div[@id="main-header-web"]')->item(0);
+        $this->assertSame(1, $xpath->query('.//nav[@aria-label="Breadcrumb"]', $header)->length);
+        $this->assertStringNotContainsString('Today is', $header->textContent);
+        $this->assertSame(route('client.index'), $xpath->query('.//nav//a', $header)->item(0)->getAttribute('href'));
+        $this->assertSame(1, $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " content ")]//nav[contains(@class,"d-lg-none")]')->length);
     }
 }
