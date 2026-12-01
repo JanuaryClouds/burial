@@ -15,8 +15,12 @@ class PageNavigation extends Component
     /** @var array{label: string, url: ?string, navigate?: bool}|null */
     public ?array $parent;
 
-    public function __construct(Request $request, ?array $items = null, ?string $currentLabel = null)
-    {
+    public function __construct(
+        Request $request,
+        ?array $items = null,
+        ?string $currentLabel = null,
+        public bool $compact = false,
+    ) {
         $this->items = $items ?? $this->trail($request, $currentLabel);
         $this->parent = count($this->items) > 1 ? $this->items[count($this->items) - 2] : null;
     }

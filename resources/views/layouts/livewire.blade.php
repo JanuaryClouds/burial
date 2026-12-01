@@ -19,7 +19,7 @@
                     <x-spa-loader />
 					<div class="container-xxl">
 						<div class="d-flex flex-column gap-6">
-							<x-page-navigation :current-label="$pageTitle ?? null" />
+							<x-page-navigation class="d-lg-none" :current-label="$pageTitle ?? null" />
 							{{ $slot }}
 							@if ($errors->any())
 								<div class="alert alert-warning alert-dismissible fade show"

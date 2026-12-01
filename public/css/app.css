@@ -262,6 +262,59 @@ h1, h2, h3, h4, h5, h6 {
     overflow-wrap: anywhere;
 }
 
+.header-title-content {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    max-width: min(48rem, 55%);
+    padding: .5rem 0;
+}
+
+.header-title-content::before {
+    content: "";
+    position: absolute;
+    inset: -2rem -3rem;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center,
+        rgba(var(--bs-body-bg-rgb), 1) 0% 45%,
+        rgba(var(--bs-body-bg-rgb), .8) 65%,
+        rgba(var(--bs-body-bg-rgb), 0) 100%);
+    filter: blur(12px);
+}
+
+.header-current-title {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.page-navigation--compact {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex: 0 2 auto;
+    max-width: 40%;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: normal;
+}
+
+.header-parent-link {
+    min-width: 0;
+    max-width: 12rem;
+    color: var(--bs-gray-700);
+}
+
+.header-parent-link:hover {
+    color: var(--bs-primary);
+}
+
+.header-parent-separator {
+    flex-shrink: 0;
+    color: var(--bs-gray-600);
+    font-size: 1.5rem;
+}
+
 /* Keep the overview independent of the global automatic row margins. */
 .dashboard-overview > [class*="col-"] {
     margin-bottom: 0 !important;
@@ -434,8 +487,23 @@ html #nprogress .peg {
 }
 
 .spa-content-loading > .container-xxl {
+    opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    transition: opacity 150ms ease-out, visibility 0s 150ms;
+}
+
+.spa-content-entering {
+    opacity: 0;
+}
+
+.spa-content-revealing {
+    animation: spa-content-in 200ms ease-out;
+}
+
+@keyframes spa-content-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 .spa-navigation-loader__inner {
@@ -496,6 +564,15 @@ html #nprogress .peg {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .spa-content-loading > .container-xxl {
+        transition: none;
+    }
+
+    .spa-content-entering {
+        opacity: 1;
+    }
+
+    .spa-content-revealing,
     .spa-navigation-loader__logos img,
     .spa-navigation-loader__track::before {
         animation: none;

@@ -6,19 +6,17 @@
         @include('partials.mobile-nav')
         <!--begin::Page title-->
         <div
-            class="page-title d-flex flex-column align-items-start justify-content-center flex-wrap me-lg-20 py-3 py-lg-0 me-3">
+            class="page-title header-title-content d-none d-lg-flex flex-row align-items-center gap-3 me-3">
             <!--begin::Heading-->
-            <h1 class="flex-column text-gray-900 fw-bold my-1 d-none d-lg-flex">
-                <span class="text-white fs-1" id="pageTitle">
+            <h1 class="header-current-title text-gray-900 fw-bold my-0">
+                <span class="text-white fs-1 d-block text-truncate" id="pageTitle" title="{{ $pageTitle ?? 'CSWDO - Funeral Assistance' }}">
                     {{ $pageTitle ?? 'CSWDO - Funeral Assistance' }}
                     @if (Route::is('*.show') && ($readonly ?? false))
                         <i class="ki-duotone ki-lock-3"></i>
                     @endif
                 </span>
-                <small class="text-gray-600 fs-6 fw-normal pt-2">
-                    {{ $pageSubTitle ?? 'Today is ' . \Carbon\Carbon::now()->format('l, F d, Y') }}.
-                </small>
             </h1>
+            <x-page-navigation :current-label="$pageTitle ?? null" :compact="true" />
             <!--end::Heading-->
         </div>
         <!--end::Page title--->

@@ -148,6 +148,9 @@ class SharedEmailStandardsTest extends TestCase
     public function test_missing_table_stops_sending_with_a_safe_error(): void
     {
         DB::connection('email_logs_mock')->getSchemaBuilder()->drop('email_logs');
+        Log::shouldReceive('error')->once()->with('Email suppression check failed; sending stopped.', [
+            'connection' => 'email_logs_mock', 'reason' => 'database_check_failed', 'sqlstate' => 'HY000', 'driver_code' => 1,
+        ]);
         try {
             $this->sendRaw();
             $this->fail('Missing suppression table must block sending.');
@@ -161,7 +164,12 @@ class SharedEmailStandardsTest extends TestCase
     public function test_unconfigured_production_connection_never_uses_the_main_database(): void
     {
         $default = config('database.default');
-        config(['email_logs.mock' => false, 'database.connections.email_logs_db.host' => null]);
+        config(['email_logs.mock' => false, 'database.connections.email_logs_db.host' => null,
+            'database.connections.email_logs_db.database' => 'synthetic_logs',
+            'database.connections.email_logs_db.username' => 'synthetic_reader']);
+        Log::shouldReceive('error')->once()->with('Email suppression check failed; sending stopped.', [
+            'connection' => 'email_logs_db', 'reason' => 'missing_host_or_username', 'sqlstate' => null, 'driver_code' => null,
+        ]);
         try {
             $this->sendRaw();
             $this->fail('Unconfigured shared connection must block sending.');
@@ -240,5 +248,33 @@ class SharedEmailStandardsTest extends TestCase
         Log::shouldReceive('warning')->once()->andThrow(new \RuntimeException('Log storage outage'));
         $this->sendRaw();
         $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages());
+    }
+
+    public function test_connection_diagnostics_report_safe_codes_without_credentials_or_raw_sql(): void
+    {
+        config(['email_logs.mock' => false]);
+        $failure = new \PDOException('SECRET password host SQL recipient@example.test');
+        $failure->errorInfo = ['HY000', 1045, 'SECRET driver diagnostic'];
+        $logs = $this->partialMock(SharedEmailLogs::class, function ($mock) use ($failure) {
+            $mock->shouldReceive('connection')->once()->andThrow($failure);
+        });
+        Log::shouldReceive('error')->once()->with('Email suppression check failed; sending stopped.', [
+            'connection' => 'email_logs_db', 'reason' => 'authentication_failed', 'sqlstate' => 'HY000', 'driver_code' => 1045,
+        ]);
+        try {
+            $logs->assertAllowed(['recipient@example.test']);
+            $this->fail('A failed connection must stop sending.');
+        } catch (SharedEmailLogsUnavailable $error) {
+            $this->assertSame('Email suppression checks are unavailable. Sending was stopped.', $error->getMessage());
+            $this->assertNull($error->getPrevious());
+        }
+    }
+
+    public function test_logging_failure_still_stops_sending_with_the_safe_error(): void
+    {
+        DB::connection('email_logs_mock')->getSchemaBuilder()->drop('email_logs');
+        Log::shouldReceive('error')->once()->andThrow(new \RuntimeException('Log destination unavailable'));
+        $this->expectException(SharedEmailLogsUnavailable::class);
+        app(SharedEmailLogs::class)->assertAllowed(['allowed@example.test']);
     }
 }

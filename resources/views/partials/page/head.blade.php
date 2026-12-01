@@ -40,7 +40,7 @@
 	type="font/ttf"
 	crossorigin>
 <link rel="stylesheet"
-	href="{{ asset('css/app.css') }}">
+	href="{{ asset('css/app.css') }}?v={{ substr(hash_file('sha256', public_path('css/app.css')), 0, 16) }}" data-navigate-track>
 @livewireStyles(['nonce' => $nonce ?? ''])
 
 <script nonce="{{ $nonce ?? '' }}"
