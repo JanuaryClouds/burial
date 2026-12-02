@@ -137,17 +137,17 @@ SMS needs the provider's POST endpoint and issued key only when sending is enabl
 
 PSA needs the base endpoint, version, and token for address lookups. The service appends `/{version}/{geographic-level}` and sends the token as a query parameter. Its constructor now checks the GET enable value and refuses use when disabled. Disabling it does not provide offline address data.
 
-## SMTP and shared email logs
+## Microsoft 365 SMTP and local email audit
 
-For recovery email delivery, obtain an SMTP host, port, username/password, approved sender address, and TLS requirements. Configure `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`. Set `MAIL_SCHEME=smtps` for implicit TLS or `smtp` for STARTTLS according to the provider. Use `MAIL_REQUIRE_TLS=true` for production; the example explicitly sets false for local Mailpit. `MAIL_TIMEOUT` defaults to 15 seconds.
+`MAIL_ENABLE=false` is the default. Disabled application attempts are audited as skipped without contacting SMTP; enable it to send or explicitly retry eligible records. For production set `MAIL_ENABLE=true`, `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.office365.com`, `MAIL_PORT=587`, `MAIL_SCHEME=smtp`, and `MAIL_REQUIRE_TLS=true`. Supply the team's mailbox credentials and approved sender through `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`. Microsoft must permit password-based SMTP AUTH for this mailbox. `MAIL_TIMEOUT` defaults to 15 seconds. Set `APP_URL` to the public HTTPS application address.
 
 `MAIL_ENCRYPTION` is not read by the current SMTP configuration. Optional `MAIL_URL`, if supplied outside the example, overrides individual SMTP settings; review it when troubleshooting. `MAIL_EHLO_DOMAIN` is an optional SMTP identity.
 
-Sending also requires a successful shared suppression check. With `EMAIL_LOGS_MOCK=false`, obtain the independent `EMAIL_LOGS_DB_HOST`, `EMAIL_LOGS_DB_PORT` (default 3306), `EMAIL_LOGS_DB_DATABASE`, `EMAIL_LOGS_DB_USERNAME`, and `EMAIL_LOGS_DB_PASSWORD`. Use SELECT-only access to the externally maintained `email_logs` table. Unavailable or incomplete shared-log configuration stops sending; it does not fall back to the application database.
+The SES integration and shared-log connection are removed. Local application email history is retained; existing external databases and mock files remain untouched. No shared-log credentials or background workers are required.
 
-For local/testing only, use `EMAIL_LOGS_MOCK=true` and explicitly run `php artisan email-logs:mock-init` to initialize isolated SQLite logs. Production mock mode is rejected. See [Email setup and operations](email.md) for Mailpit, suppression rules, migrations, and recovery/manual retry checks.
+For local Mailpit use `127.0.0.1:1025`, `MAIL_ENABLE=true`, `MAIL_SCHEME=smtp`, `MAIL_REQUIRE_TLS=false`, and null credentials. See [Email setup and operations](email.md) for exact settings and checks. CI/CD must refresh cached configuration after environment changes. A controlled send from Hostinger remains necessary to establish production connectivity and authentication.
 
-Sender identity belongs to SMTP configuration; shared-log credentials are independent.
+Sender identity belongs to SMTP configuration. Initial invitation sends, link renewal without mail, and authorized retries remain separate actions.
 
 ## Infrastructure and optional drivers
 
@@ -171,7 +171,7 @@ Other framework/package driver-specific options remain in `config/`; this guide 
 2. Prepare the deployment environment with the application/database settings and credentials for the capabilities actually used. Supply the new integration names and complete fileserver API URLs and system secrets. Preserve existing application and image encryption keys.
 3. Back up the application database and review pending migrations through the deployment process. Do not use the demo seeders to initialize production or migrate the externally owned email-log database.
 4. After installing the environment, run `php artisan config:clear`, then `php artisan config:cache` for deployment. These commands apply configuration; they do not make unsupported new variable names work. Avoid publishing configuration dumps containing secrets.
-5. Verify staff login, Portal signed entry/return, geographic address lookup, a synthetic document upload and authorized fetch, and enabled notification/SMS delivery using agreed test recipients. Verify recovery SMTP and suppression-log connectivity separately. Confirm actual upstream requests when checking disabled capabilities, given the upload-existence-check limitation.
+5. Verify staff login, Portal signed entry/return, geographic address lookup, a synthetic document upload and authorized fetch, and enabled notification/SMS delivery using agreed test recipients. With `MAIL_ENABLE=true`, verify Microsoft 365 SMTP acceptance and its local audit record; also verify skipped records with mail disabled. Confirm actual upstream requests when checking disabled capabilities, given the upload-existence-check limitation.
 
 Future configuration changes should update `config/`, every consuming service, `.env.example`, this guide, and affected integration documentation together. Verify actual remote byte preservation before claiming encrypted fileserver compatibility.
 
