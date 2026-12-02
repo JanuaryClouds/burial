@@ -41,7 +41,7 @@ class MailDelivery extends Model
         $interrupted = ($this->status === 'pending' && $this->created_at->lt($mail->interruptedBefore()))
             || ($this->status === 'sending' && $this->claimed_at?->lt($mail->interruptedBefore()));
 
-        return (in_array($this->status, ['failed', 'uncertain'], true) || $interrupted)
+        return config('mail.enabled') && (in_array($this->status, ['failed', 'uncertain', 'skipped'], true) || $interrupted)
             && ! in_array($this->failure_code, ['ineligible', 'suppressed', 'invalid_recipient'], true)
             && ($this->type !== 'user_invitation' || $this->invitation?->isPending());
     }
@@ -49,9 +49,10 @@ class MailDelivery extends Model
     public function failureDescription(): string
     {
         return match ($this->failure_code) {
+            'disabled' => 'Email sending is disabled. No email was sent. Enable MAIL_ENABLE before retrying.',
             'suppressed' => 'Sending is blocked by a permanent bounce or spam complaint. Correct the email address and start a new request.',
             'invalid_recipient' => 'The recipient address is invalid. Correct the email address and start a new request.',
-            'shared_logs_unavailable' => 'The shared email suppression check is unavailable. Sending was stopped; retry after the connection is restored.',
+            'shared_logs_unavailable' => 'An earlier shared email log check prevented this attempt. An eligible manual retry now uses the configured SMTP service.',
             'ineligible' => $this->type === 'user_invitation'
                 ? 'This invitation is no longer eligible. Check its status in Invitations.'
                 : 'This recovery request is no longer eligible. Ask the user to request a new link.',

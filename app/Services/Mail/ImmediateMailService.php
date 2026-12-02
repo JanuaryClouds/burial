@@ -41,6 +41,7 @@ class ImmediateMailService
     {
         app(AccountAccess::class)->assertWritable();
         abort_unless(auth()->id() === $actor->id && $actor->fresh(['roles'])?->isSystemAdministrator(), 403);
+        abort_unless(config('mail.enabled'), 409, 'Email sending is disabled. Enable MAIL_ENABLE before retrying.');
         abort_if($delivery->type === 'user_invitation' && ! $delivery->invitation?->isPending(), 409, 'This invitation is no longer pending.');
 
         return $this->deliver($delivery, $actor->id, true);
@@ -76,9 +77,13 @@ class ImmediateMailService
         });
         $delivery->refresh();
         try {
+            if (! config('mail.enabled')) {
+                throw new MailDisabled;
+            }
             $mailer = config('mail.default');
-            if (app()->isProduction() && config("mail.mailers.$mailer.transport") !== 'smtp') {
-                throw new \LogicException('SMTP is required in production.');
+            if (app()->isProduction() && (config("mail.mailers.$mailer.transport") !== 'smtp'
+                || ! config("mail.mailers.$mailer.require_tls"))) {
+                throw new \LogicException('SMTP with TLS is required in production.');
             }
             $handler = self::HANDLERS[$delivery->type] ?? throw new \LogicException('Unknown message type.');
             $message = app($handler)->prepare($delivery);
@@ -89,11 +94,10 @@ class ImmediateMailService
             $code = null;
         } catch (\Throwable $exception) {
             // Deliberately never report raw mail exceptions: transports can include secrets or message content.
-            $status = 'failed';
+            $status = $exception instanceof MailDisabled ? 'skipped' : 'failed';
             $code = match (true) {
-                $exception instanceof SuppressedRecipient => 'suppressed',
+                $exception instanceof MailDisabled => 'disabled',
                 $exception instanceof InvalidMailRecipient => 'invalid_recipient',
-                $exception instanceof SharedEmailLogsUnavailable => 'shared_logs_unavailable',
                 $exception instanceof IneligibleMessage => 'ineligible',
                 $exception instanceof \LogicException => 'configuration',
                 default => 'transport',
