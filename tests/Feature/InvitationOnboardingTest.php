@@ -12,7 +12,6 @@ use App\Services\Auth\SuperadminMfa;
 use App\Services\Auth\UserService;
 use App\Services\Mail\ImmediateMailService;
 use App\Services\Mail\InvitationPayload;
-use App\Services\Mail\MockEmailLogs;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -32,13 +31,11 @@ class InvitationOnboardingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['email_logs.mock' => true, 'database.connections.email_logs_mock.database' => ':memory:']);
-        app(MockEmailLogs::class)->initialize();
         config(['database.default' => 'recovery_testing',
             'database.connections.recovery_testing' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
             'cache.default' => 'array', 'session.driver' => 'array', 'hashing.bcrypt.rounds' => 4,
             'app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'app.url' => 'https://burial.example.test',
-            'mail.default' => 'array', 'services.portal.endpoint' => '', 'services.psa_classification.get' => false]);
+            'mail.default' => 'array', 'mail.enabled' => true, 'services.portal.endpoint' => '', 'services.psa_classification.get' => false]);
         Http::preventStrayRequests();
         foreach (['genders', 'relationships', 'civilStatus', 'religions', 'nationalities', 'educations', 'districts', 'assistances', 'modes'] as $lookup) {
             Cache::put($lookup, collect(), 3600);
@@ -49,7 +46,6 @@ class InvitationOnboardingTest extends TestCase
 
     protected function tearDown(): void
     {
-        DB::purge('email_logs_mock');
         Livewire::flushState();
         DB::purge('recovery_testing');
         parent::tearDown();
@@ -198,7 +194,7 @@ class InvitationOnboardingTest extends TestCase
         $this->assertStringContainsString($invitation->token, $message->getTextBody());
         $this->assertStringContainsString('cid:', $message->getHtmlBody());
         $this->assertNotEmpty($message->getAttachments());
-        $this->assertSame('site=burial', $message->getHeaders()->get('X-SES-MESSAGE-TAGS')->getBodyAsString());
+        $this->assertFalse($message->getHeaders()->has('X-SES-MESSAGE-TAGS'));
         $this->assertStringNotContainsString($invitation->token, $delivery->toJson());
     }
 
@@ -313,16 +309,40 @@ class InvitationOnboardingTest extends TestCase
         $this->assertFalse($other->fresh()->is_active);
     }
 
-    public function test_retry_after_acceptance_cannot_resurrect_invitation_and_suppression_is_preserved(): void
+    public function test_disabled_invitation_reuses_its_audit_record_and_renewal_sends_no_mail(): void
+    {
+        $this->admin();
+        $service = app(InvitationService::class);
+        $invitation = $service->create('skipped@example.org', []);
+        $token = $invitation->token;
+        $before = $invitation->expires_at;
+        config(['mail.enabled' => false]);
+        $delivery = $service->send($invitation);
+        $this->assertSame('skipped', $delivery->status);
+        $this->travel(25)->hours();
+        $service->manage($invitation, 'renew');
+        $this->assertSame($token, $invitation->fresh()->token);
+        $this->assertTrue($invitation->fresh()->expires_at->gt($before));
+        $this->assertCount(0, Mail::mailer('array')->getSymfonyTransport()->messages());
+        config(['mail.enabled' => true]);
+        $sent = $service->send($invitation);
+        $this->assertSame($delivery->id, $sent->id);
+        $this->assertSame('sent', $sent->status);
+        $this->assertSame(1, MailDelivery::count());
+        $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages());
+    }
+
+    public function test_retry_after_acceptance_cannot_resurrect_invitation(): void
     {
         $admin = $this->admin();
         $service = app(InvitationService::class);
         $invitation = $service->create('suppressed@example.org', []);
-        app(MockEmailLogs::class)->append($invitation->email, 'Complaint', 'synthetic');
+        config(['mail.enabled' => false]);
         $delivery = $service->send($invitation);
-        $this->assertSame('suppressed', $delivery->failure_code);
+        $this->assertSame('disabled', $delivery->failure_code);
         $this->assertFalse($delivery->canRetry());
         $service->accept($invitation->token, $this->details());
+        config(['mail.enabled' => true]);
         $this->assertNull($delivery->fresh()->payload);
         $this->expectException(HttpException::class);
         app(ImmediateMailService::class)->retry($delivery, $admin);

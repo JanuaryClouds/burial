@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\Auth\PasswordRecoveryService;
 use App\Services\Auth\UserService;
 use App\Services\Mail\ImmediateMailService;
-use App\Services\Mail\MockEmailLogs;
 use App\Services\Mail\PasswordResetMessage;
 use App\Services\Mail\PasswordResetPayload;
 use Illuminate\Support\Facades\Artisan;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -32,13 +32,11 @@ class PasswordRecoveryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['email_logs.mock' => true, 'database.connections.email_logs_mock.database' => ':memory:']);
-        app(MockEmailLogs::class)->initialize();
         config(['database.default' => 'recovery_testing',
             'database.connections.recovery_testing' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
             'cache.default' => 'array', 'session.driver' => 'array', 'hashing.bcrypt.rounds' => 4,
             'app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'app.url' => 'https://burial.example.test',
-            'mail.default' => 'array', 'services.portal.endpoint' => '', 'services.psa_classification.get' => false]);
+            'mail.default' => 'array', 'mail.enabled' => true, 'services.portal.endpoint' => '', 'services.psa_classification.get' => false]);
         Http::preventStrayRequests();
         foreach (['genders', 'relationships', 'civilStatus', 'religions', 'nationalities', 'educations', 'districts', 'assistances', 'modes'] as $lookup) {
             Cache::put($lookup, collect(), 3600);
@@ -49,7 +47,6 @@ class PasswordRecoveryTest extends TestCase
 
     protected function tearDown(): void
     {
-        DB::purge('email_logs_mock');
         Livewire::flushState();
         DB::purge('recovery_testing');
         parent::tearDown();
@@ -317,38 +314,76 @@ class PasswordRecoveryTest extends TestCase
         }
     }
 
-    public function test_suppression_and_outages_are_recorded_without_leaking_to_the_public_response(): void
+    public function test_disabled_recovery_is_audited_as_skipped_and_can_be_retried_after_enabling(): void
     {
-        $user = $this->account();
-        app(MockEmailLogs::class)->append($user->email, 'Complaint', 'mock-complaint');
-        $this->postJson(route('password.email'), ['email' => $user->email])->assertOk()->assertExactJson(['message' => PasswordRecoveryController::MESSAGE]);
+        $owner = $this->account();
+        config(['mail.enabled' => false]);
+        $this->postJson(route('password.email'), ['email' => $owner->email])->assertOk()
+            ->assertExactJson(['message' => PasswordRecoveryController::MESSAGE]);
         $delivery = MailDelivery::sole();
-        $this->assertSame('suppressed', $delivery->failure_code);
-        $this->assertNull($delivery->payload);
+        $this->assertSame('skipped', $delivery->status);
+        $this->assertSame('disabled', $delivery->failure_code);
+        $this->assertSame($owner->email, $delivery->recipient);
+        $this->assertNull($delivery->sent_at);
+        $this->assertNotNull($delivery->payload);
+        $this->assertSame('skipped', $delivery->attempts()->sole()->status);
+        $this->assertNotNull($delivery->attempts()->sole()->finished_at);
         $this->assertCount(0, Mail::mailer('array')->getSymfonyTransport()->messages());
-        $this->actingAs($this->account('superadmin'));
-        $this->get(route('system.failed-emails.index'))->assertOk()->assertDontSee(route('system.failed-emails.retry', $delivery), false);
+        $this->assertFalse($delivery->canRetry());
+        $admin = $this->account('superadmin');
+        $this->actingAs($admin)->get(route('system.failed-emails.index', ['status' => 'skipped']))->assertOk()
+            ->assertSee('Email sending is disabled')->assertSee($owner->email);
         $this->postJson(route('system.failed-emails.retry', $delivery))->assertStatus(409);
+        $this->assertSame(1, $delivery->fresh()->attempt_count);
 
-        $user = $this->account();
-        DB::connection('email_logs_mock')->getSchemaBuilder()->drop('email_logs');
-        $delivery = app(ImmediateMailService::class)->deliver($this->record($user));
-        $this->assertSame('shared_logs_unavailable', $delivery->failure_code);
-        app(MockEmailLogs::class)->initialize();
+        config(['mail.enabled' => true]);
+        $this->assertTrue($delivery->fresh()->canRetry());
         $this->postJson(route('system.failed-emails.retry', $delivery))->assertOk()->assertJson(['sent' => true]);
+        $this->assertSame('sent', $delivery->fresh()->status);
+        $this->assertNotNull($delivery->fresh()->sent_at);
+        $this->assertSame(2, $delivery->fresh()->attempt_count);
+        $this->assertSame($admin->id, $delivery->attempts()->latest('id')->first()->actor_id);
+        $this->assertSame(1, MailDelivery::count());
     }
 
-    public function test_retry_rechecks_shared_suppression_after_an_initial_transport_failure(): void
+    public function test_historical_external_log_failures_can_retry_but_purged_terminal_records_cannot(): void
     {
-        $user = $this->account();
-        $this->failTransport();
-        $delivery = app(ImmediateMailService::class)->deliver($this->record($user));
-        $this->assertSame('transport', $delivery->failure_code);
-        app(MockEmailLogs::class)->append($user->email, 'Bounce', 'mock-permanent', 'Permanent', 'NoEmail');
-        Mail::purge('array');
-        $this->actingAs($this->account('superadmin'))->postJson(route('system.failed-emails.retry', $delivery))->assertOk()->assertJson(['sent' => false, 'retryable' => false]);
-        $this->assertSame('suppressed', $delivery->fresh()->failure_code);
-        $this->assertCount(0, Mail::mailer('array')->getSymfonyTransport()->messages());
+        $delivery = $this->record($this->account());
+        $delivery->update(['status' => 'failed', 'failure_code' => 'shared_logs_unavailable']);
+        $this->actingAs($this->account('superadmin'))->postJson(route('system.failed-emails.retry', $delivery))
+            ->assertOk()->assertJson(['sent' => true]);
+        $terminal = $this->record($this->account());
+        $terminal->update(['status' => 'failed', 'failure_code' => 'suppressed', 'payload' => null]);
+        $this->get(route('system.failed-emails.index'))->assertOk()->assertSee('permanent bounce');
+        $this->postJson(route('system.failed-emails.retry', $terminal))->assertStatus(409);
+    }
+
+    public function test_production_requires_tls_and_uses_smtp_without_queued_work(): void
+    {
+        Queue::fake();
+        $arrayTransport = Mail::mailer('array')->getSymfonyTransport();
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.office365.com',
+            'mail.mailers.smtp.port' => 587, 'mail.mailers.smtp.scheme' => 'smtp', 'mail.mailers.smtp.url' => null,
+            'mail.mailers.smtp.username' => 'synthetic@example.test', 'mail.mailers.smtp.password' => 'synthetic-password',
+            'mail.mailers.smtp.require_tls' => false]);
+        $environment = $this->app->environment();
+        $this->app->instance('env', 'production');
+        try {
+            $delivery = app(ImmediateMailService::class)->deliver($this->record($this->account()));
+            $this->assertSame('configuration', $delivery->failure_code);
+            $this->assertCount(0, $arrayTransport->messages());
+            config(['mail.mailers.smtp.require_tls' => true]);
+            Mail::mailer('smtp')->setSymfonyTransport($arrayTransport);
+            $admin = $this->account('superadmin');
+            $this->actingAs($admin);
+            $result = app(ImmediateMailService::class)->retry($delivery, $admin);
+            $this->assertSame('sent', $result->status);
+            $this->assertCount(1, $arrayTransport->messages());
+            $this->assertFalse($arrayTransport->messages()->first()->getOriginalMessage()->getHeaders()->has('X-SES-MESSAGE-TAGS'));
+            Queue::assertNothingPushed();
+        } finally {
+            $this->app->instance('env', $environment);
+        }
     }
 
     public function test_mailpit_smtp_smoke_when_explicitly_enabled(): void
@@ -362,10 +397,6 @@ class PasswordRecoveryTest extends TestCase
         $user = $this->account();
         $this->postJson(route('password.email'), ['email' => $user->email])->assertOk();
         $this->assertSame('sent', MailDelivery::firstOrFail()->status);
-        $mockSend = DB::connection('email_logs_mock')->table('email_logs')->where('recipient', $user->email)->sole();
-        $this->assertSame('Send', $mockSend->event_type);
-        $this->assertSame('burial', $mockSend->site_tag);
-        $this->assertNotEmpty($mockSend->message_id);
         // Force a local connection refusal, then restore the real Mailpit transport for retry.
         config(['mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
         Mail::purge('smtp');
@@ -375,20 +406,5 @@ class PasswordRecoveryTest extends TestCase
         Mail::purge('smtp');
         $this->actingAs($this->account('superadmin'))->postJson(route('system.failed-emails.retry', $delivery))
             ->assertOk()->assertJson(['sent' => true]);
-        $this->assertSame(2, DB::connection('email_logs_mock')->table('email_logs')->where('recipient', $user->email)->count());
-
-        $blocked = $this->account();
-        app(MockEmailLogs::class)->append($blocked->email, 'Complaint', 'mock-mailpit-complaint');
-        $delivery = app(ImmediateMailService::class)->deliver($this->record($blocked));
-        $this->assertSame('suppressed', $delivery->failure_code);
-        $this->assertSame(0, DB::connection('email_logs_mock')->table('email_logs')->where('recipient', $blocked->email)->where('event_type', 'Send')->count());
-
-        $unavailable = $this->account();
-        DB::connection('email_logs_mock')->getSchemaBuilder()->drop('email_logs');
-        $delivery = app(ImmediateMailService::class)->deliver($this->record($unavailable));
-        $this->assertSame('shared_logs_unavailable', $delivery->failure_code);
-        app(MockEmailLogs::class)->initialize();
-        $this->postJson(route('system.failed-emails.retry', $delivery))->assertOk()->assertJson(['sent' => true]);
-        $this->assertSame(1, DB::connection('email_logs_mock')->table('email_logs')->where('recipient', $unavailable->email)->where('event_type', 'Send')->count());
     }
 }
