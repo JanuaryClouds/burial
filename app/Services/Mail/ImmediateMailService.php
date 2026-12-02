@@ -64,7 +64,7 @@ class ImmediateMailService
             $stale = $row->status === 'sending' && $row->claimed_at?->lt($this->interruptedBefore());
             $abandoned = $row->status === 'pending' && $row->created_at->lt($this->interruptedBefore());
             abort_unless($retry
-                ? (in_array($row->status, ['failed', 'uncertain'], true) || $stale || $abandoned)
+                ? (in_array($row->status, ['failed', 'uncertain', 'skipped'], true) || $stale || $abandoned)
                 : $row->status === 'pending', 409, 'This email is already being sent or cannot be retried.');
             abort_if(in_array($row->failure_code, ['ineligible', 'suppressed', 'invalid_recipient'], true), 409, 'This email cannot be retried. Correct the address and start a new request.');
             if ($stale) {
