@@ -67,6 +67,7 @@ class LoginProtectionTest extends TestCase
 
     public function test_fifth_failure_blocks_correct_password_without_extending_cooldown(): void
     {
+        $this->freezeTime();
         $user = $this->account('staff');
         $service = app(LoginService::class);
         for ($i = 1; $i <= 5; $i++) {

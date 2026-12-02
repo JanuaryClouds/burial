@@ -45,7 +45,7 @@ class SystemDiagnosticsService
             $checks[] = $this->check('Dependency metadata', 'Unavailable', 'Installed package requirements could not be inspected.');
         }
         $pdo = ['mysql' => 'pdo_mysql', 'mariadb' => 'pdo_mysql', 'sqlite' => 'pdo_sqlite', 'pgsql' => 'pdo_pgsql', 'sqlsrv' => 'pdo_sqlsrv'];
-        $drivers = [config('database.connections.'.config('database.default').'.driver'), config('database.connections.'.(app()->environment('local', 'testing') && config('email_logs.mock') ? 'email_logs_mock' : 'email_logs_db').'.driver')];
+        $drivers = [config('database.connections.'.config('database.default').'.driver')];
         foreach ($drivers as $driver) {
             if (isset($pdo[$driver]) && ! isset($extensions[$pdo[$driver]])) {
                 $extensions[$pdo[$driver]] = '*';

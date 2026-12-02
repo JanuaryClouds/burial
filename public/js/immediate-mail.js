@@ -38,7 +38,7 @@ window.initImmediateMailForms = (root = document) => {
                     window.location.assign(result.redirect);
                 } else if (response.ok && result.sent) {
                     completed = true;
-                    button.textContent = 'Sent';
+                    button.textContent = 'Accepted by SMTP';
                 } else if (response.ok && result.retryable === false) {
                     completed = true;
                     button.textContent = 'Cannot retry';

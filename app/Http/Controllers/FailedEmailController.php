@@ -18,7 +18,7 @@ class FailedEmailController extends Controller
     public function index(Request $request, ImmediateMailService $mail)
     {
         $this->authorizeAdmin();
-        $filters = $request->validate(['status' => 'nullable|in:pending,sending,sent,failed,uncertain',
+        $filters = $request->validate(['status' => 'nullable|in:pending,sending,sent,failed,uncertain,skipped',
             'type' => 'nullable|in:password_reset,user_invitation,mfa_security']);
         $deliveries = MailDelivery::with(['attempts' => fn ($q) => $q->latest('id'), 'invitation'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -36,7 +36,7 @@ class FailedEmailController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'sent' => $result->status === 'sent',
-                'retryable' => $result->status === 'failed' && ! in_array($result->failure_code, ['ineligible', 'suppressed', 'invalid_recipient'], true)])
+                'retryable' => $result->canRetry()])
             : back()->with($result->status === 'sent' ? 'success' : 'error', $message);
     }
 }

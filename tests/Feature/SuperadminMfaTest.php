@@ -71,7 +71,7 @@ class SuperadminMfaTest extends TestCase
             'database.connections.mfa_testing' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
             'cache.default' => 'array', 'session.driver' => 'array', 'hashing.bcrypt.rounds' => 4,
             'app.key' => 'base64:'.base64_encode(str_repeat('m', 32)), 'services.portal.endpoint' => '',
-            'services.psa_classification.get' => false, 'mail.default' => 'array']);
+            'services.psa_classification.get' => false, 'mail.default' => 'array', 'mail.enabled' => true]);
         if (getenv('MFA_TEST_MYSQL') === '1') {
             $this->mysqlDatabase = 'burial_mfa_test_'.bin2hex(random_bytes(6));
             $connection = config('database.connections.mysql');

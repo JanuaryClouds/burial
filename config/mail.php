@@ -2,6 +2,8 @@
 
 return [
 
+    'enabled' => (bool) env('MAIL_ENABLE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Default Mailer
@@ -28,8 +30,8 @@ return [
     | sending an e-mail. You will specify which one you are using for your
     | mailers below. You are free to add additional mailers as required.
     |
-    | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
-    |            "postmark", "log", "array", "failover", "roundrobin"
+    | Configured: "smtp", "sendmail", "mailgun", "postmark", "log",
+    |             "array", "failover"
     |
     */
 
@@ -45,10 +47,6 @@ return [
             'password' => env('MAIL_PASSWORD'),
             'timeout' => (int) env('MAIL_TIMEOUT', 15),
             'local_domain' => env('MAIL_EHLO_DOMAIN'),
-        ],
-
-        'ses' => [
-            'transport' => 'ses',
         ],
 
         'postmark' => [
@@ -88,13 +86,6 @@ return [
             ],
         ],
 
-        'roundrobin' => [
-            'transport' => 'roundrobin',
-            'mailers' => [
-                'ses',
-                'postmark',
-            ],
-        ],
     ],
 
     /*

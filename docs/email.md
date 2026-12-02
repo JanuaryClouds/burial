@@ -1,12 +1,16 @@
-# Immediate email, invitations, and password recovery
+# Microsoft 365 email, invitations, and local audit
 
 All application mail should go through `ImmediateMailService`. It persists a delivery, claims it atomically, sends SMTP during the HTTP request, and records the outcome. The browser uses `fetch` and shows a sending indicator. No queue, job, scheduler, cron, or post-response execution is used. SMTP acceptance is recorded as sent; downstream delivery and bounces are not tracked.
 
 ## Local Mailpit
 
+`MAIL_ENABLE` defaults to `false`. Disabled application attempts are recorded as `skipped` with recipient, timestamps, and actor where available. No mail is rendered or sent, and no SMTP acceptance is claimed. Enabling mail allows explicit authorized retries; there is no automatic catch-up sending. Laravel Mailables, notifications, and raw mail are also blocked while disabled.
+
 Run Mailpit separately, then configure the local environment:
 
 ```dotenv
+APP_URL=http://127.0.0.1:8000
+MAIL_ENABLE=true
 MAIL_MAILER=smtp
 MAIL_HOST=127.0.0.1
 MAIL_PORT=1025
@@ -17,58 +21,45 @@ MAIL_PASSWORD=null
 MAIL_TIMEOUT=15
 MAIL_FROM_ADDRESS=burial@example.test
 MAIL_FROM_NAME="Burial Assistance"
-EMAIL_LOGS_MOCK=true
 ```
 
-Mailpit's usual inbox is `http://127.0.0.1:8025`. Clear cached configuration after changing settings with `php artisan config:clear`, then run `php artisan email-logs:mock-init`. Sending requires a successful suppression check, including when using Mailpit. These examples do not change the actual environment or start Mailpit.
+Mailpit's usual inbox is `http://127.0.0.1:8025`. Use the actual local application URL for `APP_URL`. Clear cached configuration after changing settings with `php artisan config:clear`. No external email-log database or mock-log initialization is needed. These examples do not change the actual environment or start Mailpit.
 
-## Shared email standards
+## Mail policy and audit outcomes
 
-Every message passing through Laravel's mailer (Mailables, notifications, raw mail, and password recovery) receives the global `X-SES-MESSAGE-TAGS: site=burial` header. Existing valid non-site tags are preserved; conflicting site tags are replaced. Invalid non-site tags stop sending. Direct third-party SMTP clients outside Laravel do not pass through these events and must not be used for application mail.
+Every To/Cc/Bcc recipient is validated and normalized through a provider-independent policy. Use `ImmediateMailService` for application mail to retain local audit records. The SES tags, shared-log connections/queries, and mock-log commands are removed. Existing external databases and old local mock files remain untouched.
 
-Before SMTP, every To, Cc, and Bcc recipient is validated and normalized to lowercase with surrounding whitespace removed. The separate shared-log connection is queried for any Permanent Bounce or Complaint, regardless of site or event age. Any blocked address stops the whole message. No allowed result is cached, so manual retries see newly recorded suppressions. Send, Delivery, DeliveryDelay, Transient Bounce, Open, and Click do not suppress recipients or trigger another send.
+The local `mail_deliveries` and `mail_delivery_attempts` records retain message type, encrypted recipient, creation/attempt/send timestamps, safe outcomes, and the acting administrator on manual retries. Stored `sent` is displayed as **Accepted by SMTP**. It does not prove delivery, inbox placement, or reading; later delivery/bounce tracking is deferred.
 
-Burial reads the externally maintained `email_logs` table through `email_logs_db`. Set the following independently of the application's `DB_*` settings, using a database account with SELECT-only access:
+Historical outcomes remain readable. Earlier `shared_logs_unavailable` failures may be explicitly retried through the configured SMTP service when their payload and account/invitation remain eligible. Terminal historical `suppressed`, `invalid_recipient`, or `ineligible` records are not revived; purged payloads are not reconstructed. Credentials, tokens, bodies, and raw SMTP diagnostics remain excluded from application logs and public responses.
+
+## Microsoft 365 on Hostinger
+
+Use the actual public HTTPS application URL, issued mailbox credentials, and authorized From address:
 
 ```dotenv
-EMAIL_LOGS_MOCK=false
-EMAIL_LOGS_DB_HOST=shared-log-host
-EMAIL_LOGS_DB_PORT=3306
-EMAIL_LOGS_DB_DATABASE=shared_email_logs
-EMAIL_LOGS_DB_USERNAME=burial_email_reader
-EMAIL_LOGS_DB_PASSWORD=replace-with-issued-secret
+APP_ENV=production
+APP_URL=https://your-public-burial-domain
+MAIL_ENABLE=true
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.office365.com
+MAIL_PORT=587
+MAIL_SCHEME=smtp
+MAIL_REQUIRE_TLS=true
+MAIL_USERNAME=team-mailbox@example.org
+MAIL_PASSWORD="replace-with-issued-mailbox-password"
+MAIL_TIMEOUT=15
+MAIL_FROM_ADDRESS=team-mailbox@example.org
+MAIL_FROM_NAME="Burial Assistance"
 ```
 
-Connection attempts have a five-second timeout. Missing configuration, an unavailable database, or a missing table stops sending; the immediate mail service records `shared_logs_unavailable`, which a superadmin may retry after recovery. It never falls back to the main database. Production mock mode is rejected. No real shared tables are created, migrated, seeded, updated, or deleted by Burial.
+Quote passwords containing dotenv-special characters. Microsoft must permit SMTP AUTH and password authentication for the mailbox and authorize the From address. This implementation does not change tenant security settings or add OAuth token handling. Microsoft's published timeline disables Basic SMTP AUTH by default for existing tenants at the end of December 2026; confirm the supported method before rollout. See [SMTP AUTH settings](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission) and [Microsoft's published timeline](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835).
 
-Suppressed deliveries record `suppressed`, discard their sensitive payload, and disable manual retry. For an incorrect invitation address, revoke it and create a new invitation. Account emails cannot be edited through profiles; investigate existing-account address corrections separately. The public recovery acknowledgement stays generic. Raw database diagnostics and credentials are not exposed in these failure descriptions.
-
-The existing local `sent` outcome means SMTP acceptance. Shared `Send` means SES acceptance, while `Delivery` means acceptance by the recipient's server, possibly into spam. `DeliveryDelay` means SES is still trying. Open and Click depend on tracking and do not prove a human read. This release does not correlate real SES IDs, receive webhooks, or display shared event history.
-
-## Local mock event scenarios
-
-With `APP_ENV=local` and `EMAIL_LOGS_MOCK=true`, the app checks a separate SQLite database at `storage/app/private/email-logs-mock/email-logs.sqlite`. The directory is ignored by Git. Use `email-logs:mock-init` explicitly; ordinary application migrations do not create this table. Re-running initialization preserves existing events and does not duplicate fixtures.
-
-Fixture recipients are `delivered@example.test`, `permanent@example.test`, `complaint@example.test`, `mailboxfull@example.test`, `delayed@example.test`, and `other-site@example.test`. The other-site Permanent Bounce proves suppression is shared across systems. Delivered fixtures include repeated Open/Click events. Synthetic fixtures use `mock-fixture-*` message IDs, `mock-mailpit` caller identity, and `127.0.0.1` source metadata.
-
-After Mailpit accepts a new message, the mock records one Send event per distinct recipient under the transport message ID. Other outcomes are only simulated explicitly. To append an event for an actual local test account (use its recipient address and mock message ID):
-
-```powershell
-php artisan email-logs:mock-event person@example.test Delivery mock-message-123
-php artisan email-logs:mock-event person@example.test Bounce mock-message-123 --bounce-type=Permanent --bounce-subtype=NoEmail
-php artisan email-logs:mock-event person@example.test Complaint mock-message-123 --site=another-system
-php artisan email-logs:mock-event mailboxfull@example.test Bounce mock-message-456 --bounce-type=Transient --bounce-subtype=MailboxFull
-```
-
-Bounce requires a type (Permanent, Transient, or Undetermined) and subtype. Bounce fields are rejected for other events. Commands only write in local/testing mock mode and never connect to the production shared-log database. Mock IDs and events are not real SES outcomes. A mock log write failure after SMTP acceptance emits a safe warning and leaves delivery successful, preventing an unnecessary resend. Historical suppressions remain effective even if newer Delivery events exist.
-
-## Hostinger SMTP
-
-Obtain the team's SMTP host, port, username, password, allowed From address, and TLS requirements before enabling production mail. Set them in the server environment, never source control or the settings frontend. Use `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps` for implicit TLS (usually port 465), or `MAIL_SCHEME=smtp` for STARTTLS (usually port 587). SMTP automatically negotiates STARTTLS when advertised. Require TLS for production with `MAIL_REQUIRE_TLS=true`; keep certificate verification enabled. `MAIL_URL`, if present, overrides individual SMTP settings and must be reviewed or removed. The old `MAIL_ENCRYPTION` setting is replaced by `MAIL_SCHEME` for the installed Laravel/Symfony transport.
+For Microsoft 365 use `smtp` with required STARTTLS on port 587. Keep certificate verification enabled. Remove a leftover `MAIL_URL` unless deliberately configured, because it overrides individual SMTP settings. `MAIL_ENCRYPTION` is obsolete; use `MAIL_SCHEME`. Credentials belong in the server environment, never source control or the settings frontend.
 
 Set `APP_URL` to the public HTTPS origin, including any application subdirectory. Recovery URLs are built from this value, not the request Host header. The SMTP timeout defaults to 15 seconds; the web server/PHP request timeout must allow for database operations, rendering, and SMTP. Production delivery rejects non-SMTP mailers, including log fallback. Cache configuration again after deployment using `php artisan config:cache`.
 
-Before deploying, review and apply `2026_11_03_100000_create_mail_deliveries.php` through the normal audited migration process. It creates `mail_deliveries` and `mail_delivery_attempts` without altering existing account data. No seeders are required. Back up the database and preserve `APP_KEY`: recipient and payload encryption depends on it. This implementation does not apply migrations to configured/shared databases.
+No new schema migration is needed for this transport change or skipped status. Existing installations still need their previously deployed mail, reset-token, invitation, and account schema. Preserve `APP_KEY`, which protects stored recipients/payloads. Deploy and refresh cached configuration through CI/CD. Confirm SMTP acceptance and its local audit row with a controlled send from Hostinger to an agreed staff recipient. No continuous process runs on Hostinger.
 
 ## Recovery and manual retry
 
@@ -86,7 +77,7 @@ Add an immutable payload implementing `MessagePayload`, a handler with `prepare(
 
 ## Verification
 
-Run `php artisan test --filter='SharedEmailStandardsTest|PasswordRecoveryTest|AccountManagementTest|InvitationOnboardingTest'` for global mail policy, mock commands, suppression failures, recovery, and account regressions. The shared-log tests use a separate in-memory SQLite connection; they never use the real shared-log database. Mail fakes bypass Laravel mail events, so policy tests use a real array transport.
+Run `php vendor/bin/phpunit --filter='MailSendingTest|PasswordRecoveryTest|InvitationOnboardingTest|SuperadminMfaTest|SystemInspectionTest'` for mail policy, enable/disable behavior, auditing, recovery, invitations, security notifications, and readiness. Tests use isolated SQLite data and array transports or simulated failures. Mail fakes bypass Laravel's sending events, so policy tests use a real array transport.
 
 `php artisan test --filter=PasswordRecoveryTest` uses isolated in-memory SQLite and an array transport or simulated transport failures. Run account-management regressions alongside it. To enable the optional real SMTP smoke test against local Mailpit, set `BURIAL_MAILPIT_SMOKE=1` in the test command's environment; it sends synthetic messages, forces a local connection refusal, and verifies manual retry through SMTP. It never changes the configured application database or environment file. SQLite tests validate claims and replay rejection; actual concurrent row-lock behavior relies on the production database supporting transactions and row locks.
 

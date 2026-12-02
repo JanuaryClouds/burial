@@ -48,24 +48,12 @@ class ConfigurationReadinessService
                 }
             }
         }
-        $mail = $this->integration('Email transport', in_array($mailer, ['log', 'array'], true) ? 'Mock' : 'Live', $fields, 'Production requires SMTP with TLS. Configuration does not establish delivery.', 'MAIL_MAILER');
-        if ((! $development && (! $smtp || ! config('mail.mailers.'.$mailer.'.require_tls'))) || ! config('mail.mailers.'.$mailer.'.transport')) {
+        $mail = $this->integration('Email transport', ! config('mail.enabled') ? 'Disabled' : (in_array($mailer, ['log', 'array'], true) ? 'Mock' : 'Live'), $fields, config('mail.enabled') ? 'Production uses Microsoft 365 SMTP with TLS. Configuration does not establish SMTP acceptance or delivery.' : 'MAIL_ENABLE is disabled. Attempts are recorded as skipped; no email is sent.', 'MAIL_ENABLE, MAIL_MAILER');
+        if (config('mail.enabled') && ((! $development && (! $smtp || ! config('mail.mailers.'.$mailer.'.require_tls'))) || ! config('mail.mailers.'.$mailer.'.transport'))) {
             $mail['status'] = 'Invalid configuration';
             $mail['variables'] .= ', MAIL_REQUIRE_TLS';
         }
         $rows[] = $mail;
-        $mock = $development && config('email_logs.mock');
-        $logs = $this->integration('Email suppression logs', $mock ? 'Mock' : 'Live', $mock ? [] : ['database.connections.email_logs_db.host' => 'EMAIL_LOGS_DB_HOST', 'database.connections.email_logs_db.database' => 'EMAIL_LOGS_DB_DATABASE', 'database.connections.email_logs_db.username' => 'EMAIL_LOGS_DB_USERNAME', 'database.connections.email_logs_db.password' => 'EMAIL_LOGS_DB_PASSWORD'], 'Sending stops when suppression checks are unavailable.', 'EMAIL_LOGS_MOCK');
-        if (! $development && config('email_logs.mock')) {
-            $logs['status'] = 'Invalid configuration';
-        }
-        $connection = $mock ? 'email_logs_mock' : 'email_logs_db';
-        $settings = config('database.connections.'.$connection, []);
-        $main = config('database.connections.'.config('database.default'), []);
-        if (($settings['driver'] ?? null) !== ($mock ? 'sqlite' : 'mysql') || empty($settings['database']) || config('database.default') === $connection || ($mock && ($main['driver'] ?? null) === 'sqlite' && ($settings['database'] ?? null) !== ':memory:' && ($settings['database'] ?? null) === ($main['database'] ?? null))) {
-            $logs['status'] = 'Invalid configuration';
-        }
-        $rows[] = $logs;
         foreach (['psa_classification' => ['PSA classification (supplementary)', 'PSA_CLASSIFICATION_GET', 'get'], 'disbursement' => ['Disbursement (supplementary)', 'DISBURSEMENT_SYSTEM', 'enable.get']] as $path => [$label, $env, $flag]) {
             $enabled = config('services.'.$path.'.'.$flag) || ($path === 'disbursement' && config('services.disbursement.enable.post'));
             $fields = ['services.'.$path.'.endpoint' => $env.'_ENDPOINT', 'services.'.$path.'.'.($path === 'disbursement' ? 'key' : 'api_key') => $env.'_API_KEY'];

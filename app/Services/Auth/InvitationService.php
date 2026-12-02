@@ -94,7 +94,7 @@ class InvitationService
             abort_unless($row->isPending(), 409, 'This invitation is no longer pending.');
             // Reuse unsent records so resend cannot bypass an active delivery claim.
             $existing = MailDelivery::where('user_invitation_id', $row->id)
-                ->whereIn('status', ['pending', 'sending', 'failed', 'uncertain'])->latest('id')->first();
+                ->whereIn('status', ['pending', 'sending', 'failed', 'uncertain', 'skipped'])->latest('id')->first();
             if ($existing) {
                 return $existing;
             }

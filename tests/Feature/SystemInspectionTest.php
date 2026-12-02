@@ -66,10 +66,20 @@ class SystemInspectionTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_disabled_mail_readiness_does_not_require_smtp_credentials(): void
+    {
+        config(['mail.enabled' => false, 'mail.mailers.smtp.host' => null, 'mail.from.address' => null]);
+        $rows = collect(app(ConfigurationReadinessService::class)->inspect())->keyBy('label');
+        $this->assertSame('Disabled', $rows['Email transport']['mode']);
+        $this->assertSame('Not applicable', $rows['Email transport']['status']);
+        $this->assertStringContainsString('MAIL_ENABLE', $rows['Email transport']['variables']);
+        $this->assertFalse($rows->has('Email suppression logs'));
+    }
+
     public function test_live_readiness_keeps_flags_independent_and_secrets_hidden(): void
     {
         $this->app->instance('env', 'production');
-        config(['app.debug' => false, 'services.fileserver.mock' => true, 'services.fileserver.enable.get' => true, 'services.fileserver.enable.post' => false, 'services.fileserver.get.endpoint' => 'https://files.example/api', 'services.fileserver.get.key' => 'secret-get', 'services.fileserver.enc_key' => 'invalid', 'services.sms.enable.post' => true, 'services.sms.endpoint' => 'not-a-url', 'services.sms.key' => 'secret-sms', 'services.portal.notification.enable.post' => false, 'email_logs.mock' => true, 'mail.default' => 'array', 'services.psa_classification.get' => false]);
+        config(['app.debug' => false, 'services.fileserver.mock' => true, 'services.fileserver.enable.get' => true, 'services.fileserver.enable.post' => false, 'services.fileserver.get.endpoint' => 'https://files.example/api', 'services.fileserver.get.key' => 'secret-get', 'services.fileserver.enc_key' => 'invalid', 'services.sms.enable.post' => true, 'services.sms.endpoint' => 'not-a-url', 'services.sms.key' => 'secret-sms', 'services.portal.notification.enable.post' => false, 'mail.enabled' => true, 'mail.default' => 'array', 'services.psa_classification.get' => false]);
         $rows = collect(app(ConfigurationReadinessService::class)->inspect())->keyBy('label');
         $this->assertSame('Live', $rows['Document retrieval']['mode']);
         $this->assertSame('Configuration complete', $rows['Document retrieval']['status']);
@@ -80,7 +90,7 @@ class SystemInspectionTest extends TestCase
         $this->assertSame('Disabled', $rows['Portal notifications']['mode']);
         $this->assertSame('Missing configuration', $rows['Portal notifications']['status']);
         $this->assertSame('Invalid configuration', $rows['Email transport']['status']);
-        $this->assertSame('Invalid configuration', $rows['Email suppression logs']['status']);
+        $this->assertFalse($rows->has('Email suppression logs'));
         $this->assertSame('Not applicable', $rows['PSA classification (supplementary)']['status']);
         $this->assertStringNotContainsString('secret-get', $rows->toJson());
         $this->assertStringNotContainsString('files.example', $rows->toJson());
