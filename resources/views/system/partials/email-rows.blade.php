@@ -3,10 +3,10 @@
                 <tr>
                     <td>{{ match($delivery->type) { 'password_reset' => 'Password reset', 'user_invitation' => 'Staff invitation', 'mfa_security' => 'Account security', default => $delivery->type } }}<br>{{ $delivery->recipient }}</td>
                     <td>{{ $delivery->created_at }}<br>{{ $delivery->claimed_at }}</td>
-                    <td>{{ ucfirst($delivery->status) }}<br>
+                    <td>{{ $delivery->status === 'sent' ? 'Accepted by SMTP' : ucfirst($delivery->status) }}<br>
                         @if($delivery->status === 'sent') Accepted by SMTP.
                         @elseif($delivery->canRetry() && $uncertain) Uncertain: this email may already have been delivered.
-                        @elseif($delivery->status === 'failed') {{ $delivery->failureDescription() }}
+                        @elseif(in_array($delivery->status, ['failed', 'skipped'], true)) {{ $delivery->failureDescription() }}
                         @else Awaiting completion. @endif
                     </td>
                     <td>{{ $delivery->attempt_count }}
