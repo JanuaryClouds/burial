@@ -20,7 +20,7 @@ class ImmediateMailService
     public function record(string $recipient, MessagePayload $payload): MailDelivery
     {
         $recipient = trim($recipient);
-        app(SharedEmailLogs::class)->normalize($recipient);
+        app(MailRecipients::class)->normalize($recipient);
         if (! isset(self::HANDLERS[$payload->type()])) {
             throw new \InvalidArgumentException('Invalid mail message.');
         }
