@@ -8,6 +8,7 @@ use App\Models\ApplicationDocumentFile;
 use App\Models\DocumentRequirement;
 use App\Services\ApplicationSubmissionService;
 use App\Services\FileserverPolicy;
+use App\Services\ImagePayload;
 use App\Services\ImageService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,73 @@ class EnvironmentAwareSubmissionTest extends TestCase
         $this->assertSame(2, ApplicationDocumentFile::where('application_uuid', $application->uuid)->count());
         $this->expectException(ValidationException::class);
         $service->submit($draft->uuid, $draft->version, []);
+    }
+
+    public function test_citizen_form_submits_distinct_encrypted_multipart_documents_and_fetches_each_saved_file(): void
+    {
+        $this->freezeTime();
+        $owner = $this->citizen();
+        $client = $this->client($owner);
+        $beneficiary = $this->beneficiary($owner);
+        $certificate = DocumentRequirement::create(['name' => 'Death Certificate', 'source' => 'Registry', 'is_required' => true, 'is_active' => true]);
+        $contract = DocumentRequirement::create(['name' => 'Funeral Contract', 'source' => 'Funeral Home', 'is_required' => true, 'is_active' => true]);
+        $certificateImage = UploadedFile::fake()->image('certificate.png', 24, 16);
+        $contractImage = UploadedFile::fake()->image('contract.jpg', 36, 20);
+        $this->app->instance('env', 'production');
+        $uploads = [];
+        Http::fake(['https://files.test/api*' => function ($request) use (&$uploads) {
+            if ($request->method() === 'GET') {
+                $saved = $uploads[$request['file']] ?? null;
+
+                return $saved && $saved['folder'] === $request['folder']
+                    ? Http::response($saved['payload']) : Http::response([], 404);
+            }
+            $parts = collect($request->data())->keyBy('name');
+            $storedName = 'server-'.(count($uploads) + 1).'.jpg.enc';
+            $uploads[$storedName] = [
+                'multipart' => $request->isMultipart(), 'url' => $request->url(),
+                'action' => $parts['action']['contents'], 'token' => $parts['token']['contents'],
+                'folder' => $parts['folder']['contents'], 'payload' => $parts['file']['contents'],
+                'submitted_name' => $parts['file']['filename'],
+            ];
+
+            return Http::response(['status' => 'success', 'file' => $storedName, 'folder' => $uploads[$storedName]['folder']]);
+        }]);
+
+        Livewire::test(Create::class)
+            ->set('clientUuid', $client->uuid)->set('beneficiaryUuid', $beneficiary->uuid)->set('relationshipId', '1')
+            ->set('images.death_certificate', $certificateImage)->set('images.funeral_contract', $contractImage)
+            ->set('agreedToTerms', true)->call('save')->assertHasNoErrors()
+            ->assertRedirect(route('application.show', Application::sole()));
+
+        $application = Application::sole();
+        $this->assertDatabaseCount('application_document_files', 2);
+        $this->assertCount(2, $uploads);
+        Http::assertSentCount(4);
+        $this->assertNotSame($uploads['server-1.jpg.enc']['submitted_name'], $uploads['server-2.jpg.enc']['submitted_name']);
+        foreach ([[$certificate, 'server-1.jpg.enc', 24, 16], [$contract, 'server-2.jpg.enc', 36, 20]] as [$document, $storedName, $width, $height]) {
+            $uploaded = $uploads[$storedName];
+            $this->assertTrue($uploaded['multipart']);
+            $this->assertSame('https://files.test/api', $uploaded['url']);
+            $this->assertSame('upload', $uploaded['action']);
+            $this->assertSame(now()->format('Ymd').'test', $uploaded['token']);
+            $this->assertSame('document-requirement-'.$document->id, $uploaded['folder']);
+            $this->assertStringEndsWith('.jpg.enc', $uploaded['submitted_name']);
+            $this->assertStringStartsWith("BURIAL-IMAGE-V1\n", $uploaded['payload']);
+            $jpeg = app(ImagePayload::class)->decrypt($uploaded['payload']);
+            $size = getimagesizefromstring($jpeg);
+            $this->assertSame([$width, $height, IMAGETYPE_JPEG], [$size[0], $size[1], $size[2]]);
+            $this->assertDatabaseHas('application_document_files', [
+                'application_uuid' => $application->uuid, 'document_requirement_id' => $document->id,
+                'storage' => 'remote', 'folder' => $uploaded['folder'], 'file_name' => $storedName,
+            ]);
+            $this->get(route('application.image.get', [$application, $document->uploadKey()]))
+                ->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertContent($jpeg);
+        }
+        Http::assertSentCount(6);
+        $this->citizen();
+        $this->get(route('application.image.get', [$application, $certificate->uploadKey()]))->assertForbidden();
+        Http::assertSentCount(6);
     }
 
     public function test_drafts_reject_other_users_stale_versions_and_foreign_storage(): void
