@@ -28,6 +28,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'version' => 'beta-2026w50',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
