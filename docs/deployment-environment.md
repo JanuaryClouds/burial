@@ -56,7 +56,8 @@ Use the updated example names. The legacy column lists supported fallbacks for e
 | `SMS_POST_ENABLE` | `SMS_ENABLE_POST` | Controls sending SMS. |
 | `SMS_POST_ENDPOINT` | `SMS_ENDPOINT` | SMS submission URL. |
 | `SMS_POST_API_KEY` | `SMS_API_KEY` | SMS credential. |
-| `PSA_CLASSIFICATION_GET_ENABLE` | `PSA_CLASSIFICATION` | Controls whether the PSA client can be constructed. |
+| `PSA_CLASSIFICATION_MOCK_ENABLE` | None | Fixed Taguig/Pateros options; defaults false. Allowed only in local, testing, demo, and staging. Overrides live GET when enabled. |
+| `PSA_CLASSIFICATION_GET_ENABLE` | `PSA_CLASSIFICATION` | Enables live lookups when mock mode is disabled. |
 | `PSA_CLASSIFICATION_GET_ENDPOINT` | `PSA_CLASSIFICATION_ENDPOINT` | Geographic lookup base URL. |
 | `PSA_CLASSIFICATION_GET_VERSION` | `PSA_CLASSIFICATION_VERSION` | Version segment appended to the base URL. |
 | `PSA_CLASSIFICATION_GET_API_KEY` | `PSA_CLASSIFICATION_API_KEY` | Lookup token. |
@@ -135,7 +136,21 @@ duplicate policy `reject`, and maximum 30720 KiB (accepted range 1–30720).
 
 SMS needs the provider's POST endpoint and issued key only when sending is enabled. There is no implemented SMS GET capability.
 
-PSA needs the base endpoint, version, and token for address lookups. The service appends `/{version}/{geographic-level}` and sends the token as a query parameter. Its constructor now checks the GET enable value and refuses use when disabled. Disabling it does not provide offline address data.
+Live PSA lookups need GET enabled, a valid base endpoint, version, and token. The service appends `/{version}/{geographic-level}` and sends the token as a query parameter. Missing configuration or API failures never activate mock data.
+
+Cloned instances can use the fixed Q2_2026 catalog without a key, database reference tables, or network requests:
+
+```dotenv
+APP_ENV=local
+PSA_CLASSIFICATION_MOCK_ENABLE=true
+PSA_CLASSIFICATION_GET_ENABLE=false
+```
+
+For hosted clones use `APP_ENV=demo` or `APP_ENV=staging`. Mock mode is also available in `testing`; enabling it in production or any other environment is a configuration error. The live system should keep `PSA_CLASSIFICATION_MOCK_ENABLE=false` and its existing API settings. Refresh cached configuration through the reviewed deployment process after changing environment values.
+
+The catalog includes NCR, City of Taguig in the Province/City dropdown (`13:815:0:0`, 38 barangays), and Pateros in the Municipality dropdown (`13:817:1:0`, 10 barangays). The component identifiers and barangay names come from sanitized PSA Q2_2026 responses supplied on 10 December 2026. Geographic coverage can also be checked against the official [Taguig](https://psa.gov.ph/classification/psgc/barangays/1381500000) and [Pateros](https://psa.gov.ph/classification/psgc/barangays/1381701000) lists. This snapshot never refreshes automatically.
+
+Loading options writes no classification data to the database. Submitted addresses are still saved normally. Existing saved addresses outside the catalog remain visible and can be preserved during unrelated edits or the owner's previous-address autofill. Replacing the geographic selection requires a supported option; saved values do not expand the global catalog. Configuration readiness shows the effective PSA mode without probing the provider.
 
 ## Microsoft 365 SMTP and local email audit
 

@@ -7,6 +7,7 @@ Required behavior expresses project intent. Current implementation notes and lin
 | Paths or concerns | Read |
 | --- | --- |
 | All implementation, configuration, dependency, and deployment changes | [Hostinger restrictions](hostinger-restrictions.md) |
+| Every system update, release/version branches, footer version; `config/app.php`, shared footer and layouts | [Version label](version-label.md) |
 | Accounts, roles, policies, ownership, application/client/beneficiary access; `app/Models/**`, `app/Policies/**`, `app/Services/Auth/**`, `app/Services/ApplicationAccessService.php`, related controllers and Livewire components | [Business actors](business-actors.md) |
 | Citizen login, SSO, Portal identity and synchronization; `app/Http/Controllers/CitizenAccessController.php`, `app/Services/CentralClientService.php`, `config/services.php`, authentication routes | [Citizens Portal](citizens-portal.md) and business actors |
 | Uploads, retrieval, image display, fileserver settings and mock; `app/Services/Image*.php`, `app/Services/FileserverPolicy.php`, `app/Services/ApplicationSubmissionService.php`, `app/Http/Controllers/ImageController.php`, `app/Support/MockFileserverStorage.php`, document submission flows | [Fileserver](fileserver.md) and business actors |

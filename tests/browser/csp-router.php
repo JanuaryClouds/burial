@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Address;
+use App\Models\Client;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Auth\AccountSession;
@@ -49,18 +51,21 @@ $app->afterBootstrapping(LoadConfiguration::class, function ($app) use ($directo
         'services.fileserver.mock' => false,
         'services.fileserver.enable.get' => false, 'services.fileserver.enable.post' => false,
         'services.sms.enable.post' => false, 'services.psa_classification.get' => false,
+        'services.psa_classification.mock' => getenv('PSA_BROWSER_MOCK') === '1',
         'services.disbursement.enable.post' => false, 'services.portal.endpoint' => '',
     ]);
 });
 $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 Http::preventStrayRequests();
-$geography = Mockery::mock(PsaClassificationService::class)->makePartial();
-$geography->shouldReceive('getRegionOptions')->andReturn(['13:0:0:0' => 'NCR']);
-$geography->shouldReceive('getProvinceOptions')->andReturn([]);
-$geography->shouldReceive('getMunicipalityOptions')->andReturn(['13:0:137607:0' => 'Taguig']);
-$geography->shouldReceive('getBarangayOptions')->andReturn(['13:0:137607:137607001' => 'Bagumbayan']);
-$app->instance(PsaClassificationService::class, $geography);
+if (! config('services.psa_classification.mock')) {
+    $geography = Mockery::mock(PsaClassificationService::class)->makePartial();
+    $geography->shouldReceive('getRegionOptions')->andReturn(['13:0:0:0' => 'NCR']);
+    $geography->shouldReceive('getProvinceOptions')->andReturn([]);
+    $geography->shouldReceive('getMunicipalityOptions')->andReturn(['13:0:137607:0' => 'Taguig']);
+    $geography->shouldReceive('getBarangayOptions')->andReturn(['13:0:137607:137607001' => 'Bagumbayan']);
+    $app->instance(PsaClassificationService::class, $geography);
+}
 if (! Schema::hasTable('users')) {
     Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
     foreach (['sexes', 'religions', 'relationships', 'mode_of_assistances', 'nationalities', 'civil_statuses', 'educations'] as $table) {
@@ -72,6 +77,20 @@ if (! Schema::hasTable('users')) {
 }
 Livewire\Livewire::component('csp-probe', CspProbe::class);
 Route::middleware('web')->group(function () {
+    if (config('services.psa_classification.mock')) {
+        Route::get('/__csp/psa', function () {
+            abort_unless(auth()->check() && filled(auth()->user()->citizen_uuid), 403);
+            $client = auth()->user()->clients()->first();
+            if (! $client) {
+                $client = Client::factory()->create(['user_id' => auth()->id(), 'date_of_birth' => '1980-01-01']);
+                Address::factory()->create(['addressable_type' => Client::class, 'addressable_id' => $client->uuid,
+                    'region_code' => '4', 'region_name' => 'Saved outside region', 'province_code' => '21', 'province_name' => 'Saved outside city',
+                    'municipality_code' => null, 'municipality_name' => null, 'barangay_code' => '2', 'barangay_name' => 'Saved outside barangay']);
+            }
+
+            return view('client.edit', ['client' => $client, 'pageTitle' => 'PSA mock address fixture']);
+        });
+    }
     Route::get('/__csp/guest', function () {
         auth()->logout();
         request()->session()->invalidate();

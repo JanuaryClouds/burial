@@ -147,6 +147,20 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('mailto:cswdotaguigcity@gmail.com', Blade::render('<x-page-footer />'));
     }
 
+    public function test_sidebar_logo_is_a_plain_image_and_dashboard_menu_remains_available(): void
+    {
+        $this->actingAs($this->user());
+
+        $html = $this->get(route('dashboard'))->assertOk()->getContent();
+        $document = new \DOMDocument;
+        @$document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+
+        $this->assertSame(1, $xpath->query('//*[@id="kt_aside_logo"]/img[@alt="CSWDO"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@id="kt_aside_logo"]//a | //*[@id="kt_aside_logo"]//button')->length);
+        $this->assertGreaterThan(0, $xpath->query('//a[@href="'.route('dashboard').'"]')->length);
+    }
+
     private function captureDashboardQueries(\Closure $callback): array
     {
         DB::enableQueryLog();

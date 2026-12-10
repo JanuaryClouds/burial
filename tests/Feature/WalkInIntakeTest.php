@@ -141,6 +141,30 @@ class WalkInIntakeTest extends TestCase
         return app(WalkInIntakeService::class)->submit($intake->uuid, $intake->version, [], true);
     }
 
+    public function test_static_psa_catalog_supports_pateros_and_taguig_walk_in_addresses(): void
+    {
+        $this->staff();
+        $this->app->forgetInstance(PsaClassificationService::class);
+        config(['services.psa_classification.mock' => true, 'services.psa_classification.get' => false]);
+        $data = $this->payload();
+        $data['address'] = ['regionCode' => '13:0:0:0', 'provinceCode' => null, 'municipalityCode' => '13:817:1:0',
+            'barangayCode' => '13:817:1:1', 'street' => 'Main Street', 'houseNumber' => '10'];
+        $data['beneficiaryAddress'] = ['regionCode' => '13:0:0:0', 'provinceCode' => '13:815:0:0', 'municipalityCode' => null,
+            'barangayCode' => '13:815:0:29', 'street' => 'Other Street', 'houseNumber' => '11'];
+        $intake = app(WalkInIntakeService::class)->saveDraft(null, $data, null);
+
+        $result = app(WalkInIntakeService::class)->submit($intake->uuid, $intake->version, [], true);
+
+        $client = $result['intake']->application->client;
+        $beneficiary = $result['intake']->application->beneficiary;
+        $this->assertSame('Pateros', $client->address->municipality_name);
+        $this->assertSame('817', $client->address->province_code);
+        $this->assertSame('Aguho', $client->address->barangay_name);
+        $this->assertSame('City of Taguig', $beneficiary->address->province_name);
+        $this->assertSame('Cembo', $beneficiary->address->barangay_name);
+        Http::assertNothingSent();
+    }
+
     public function test_incomplete_draft_is_encrypted_and_resumable_without_a_citizen_account(): void
     {
         $encoder = $this->staff();

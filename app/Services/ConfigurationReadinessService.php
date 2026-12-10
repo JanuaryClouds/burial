@@ -55,6 +55,12 @@ class ConfigurationReadinessService
         }
         $rows[] = $mail;
         foreach (['psa_classification' => ['PSA classification (supplementary)', 'PSA_CLASSIFICATION_GET', 'get'], 'disbursement' => ['Disbursement (supplementary)', 'DISBURSEMENT_SYSTEM', 'enable.get']] as $path => [$label, $env, $flag]) {
+            if ($path === 'psa_classification' && app(PsaClassificationPolicy::class)->mock()) {
+                $allowed = app(PsaClassificationPolicy::class)->mockAllowed();
+                $rows[] = $this->row($label, 'Mock', $allowed ? 'Configuration complete' : 'Invalid configuration', $allowed ? 'Fixed Q2_2026 data: Taguig (38 barangays) and Pateros (10). No API key or network access required.' : 'PSA mock data is allowed only in local, testing, demo, or staging environments.', 'PSA_CLASSIFICATION_MOCK_ENABLE, APP_ENV');
+
+                continue;
+            }
             $enabled = config('services.'.$path.'.'.$flag) || ($path === 'disbursement' && config('services.disbursement.enable.post'));
             $fields = ['services.'.$path.'.endpoint' => $env.'_ENDPOINT', 'services.'.$path.'.'.($path === 'disbursement' ? 'key' : 'api_key') => $env.'_API_KEY'];
             if ($path === 'psa_classification') {

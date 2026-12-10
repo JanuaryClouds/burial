@@ -49,7 +49,7 @@
 			:readonly="$addressForm->regionCode ? false : true"
 			label="Municipality"
 			:options="$municipalities ?? []"
-			:selected="$addressForm->provinceCode ?? null" />
+			:selected="$addressForm->municipalityCode ?? null" />
 	</div>
 	<div class="col-12 col-lg-4">
 		<x-form.select wire:model.live='addressForm.barangayCode'

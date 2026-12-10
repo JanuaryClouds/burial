@@ -176,7 +176,7 @@ class LoginProtectionTest extends TestCase
         DB::statement('VACUUM INTO '.DB::connection()->getPdo()->quote($directory.'/fixture.sqlite'));
         $processes = [];
         for ($i = 0; $i < 8; $i++) {
-            $process = new Process([PHP_BINARY, base_path('tests/Support/login-attempt-worker.php'), $directory, $user->email], base_path());
+            $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', base_path('tests/Support/login-attempt-worker.php'), $directory, $user->email], base_path());
             $process->start();
             $processes[] = $process;
         }
@@ -185,6 +185,7 @@ class LoginProtectionTest extends TestCase
         foreach ($processes as $process) {
             $process->wait();
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+            $this->assertJson($process->getOutput(), $process->getErrorOutput().$process->getOutput());
             $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
             $counts[] = $result['failures'];
             $blocked += $result['retryAfter'] > 0 ? 1 : 0;
@@ -192,5 +193,20 @@ class LoginProtectionTest extends TestCase
         sort($counts);
         $this->assertSame([1, 2, 3, 4, 5, 5, 5, 5], $counts);
         $this->assertSame(4, $blocked);
+    }
+
+    public function test_worker_failure_reports_the_exception_instead_of_successful_non_json_output(): void
+    {
+        $directory = sys_get_temp_dir().'/burial-login-test-'.Str::uuid();
+        mkdir($directory);
+        touch($directory.'/fixture.sqlite');
+        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', base_path('tests/Support/login-attempt-worker.php'), $directory, 'missing@example.org'], base_path());
+
+        $process->run();
+
+        $this->assertSame(1, $process->getExitCode());
+        $this->assertSame('', $process->getOutput());
+        $this->assertStringContainsString('Illuminate\\Database\\QueryException', $process->getErrorOutput());
+        $this->assertStringContainsString('no such table: users', $process->getErrorOutput());
     }
 }

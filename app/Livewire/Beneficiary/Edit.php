@@ -59,6 +59,7 @@ class Edit extends Component
             ($this->beneficiary->address->province_code ?? '0').':'.
             ($this->beneficiary->address->municipality_code ?? '0').':0'
         );
+        $this->includeSavedAddressOptions($this->address);
     }
 
     public function updatedAddressFormRegionCode(?string $regionCode)

@@ -10,6 +10,13 @@ use ReflectionProperty;
 
 class ServicesConfigurationTest extends TestCase
 {
+    public function test_psa_mock_is_explicit_and_parses_boolean_values(): void
+    {
+        self::assertFalse($this->configuration([])['psa_classification']['mock']);
+        self::assertTrue($this->configuration(['PSA_CLASSIFICATION_MOCK_ENABLE' => 'true'])['psa_classification']['mock']);
+        self::assertFalse($this->configuration(['PSA_CLASSIFICATION_MOCK_ENABLE' => 'false'])['psa_classification']['mock']);
+    }
+
     private function configuration(array $values): array
     {
         $property = new ReflectionProperty(Env::class, 'repository');

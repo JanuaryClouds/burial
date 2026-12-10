@@ -106,6 +106,7 @@ return [
     ],
 
     'psa_classification' => [
+        'mock' => env('PSA_CLASSIFICATION_MOCK_ENABLE', false),
         'get' => env('PSA_CLASSIFICATION_GET_ENABLE', env('PSA_CLASSIFICATION', false)),
         'endpoint' => env('PSA_CLASSIFICATION_GET_ENDPOINT', env('PSA_CLASSIFICATION_ENDPOINT', '')),
         'version' => env('PSA_CLASSIFICATION_GET_VERSION', env('PSA_CLASSIFICATION_VERSION', '')),
