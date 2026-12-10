@@ -2,7 +2,10 @@
 
 namespace App\Livewire\Forms;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Beneficiary;
+use App\Models\Client;
+use App\Services\AddressService;
+use App\Services\PsaClassificationPolicy;
 use Livewire\Attributes\Validate;
 use Livewire\Form;
 
@@ -38,8 +41,18 @@ class AddressForm extends Form
     #[Validate('required|string|max:255')]
     public ?string $houseNumber = null;
 
-    public function setAddress(Model $model): void
+    public function setAddress(Client|Beneficiary $model): void
     {
+        if (app(PsaClassificationPolicy::class)->mock()) {
+            foreach (app(AddressService::class)->selection($model->address) as $field => $value) {
+                $this->{$field} = $value;
+            }
+            $this->street = $model->address->street;
+            $this->houseNumber = $model->address->house_number;
+
+            return;
+        }
+
         $this->regionCode = $model->address->region_code.':0:0:0';
         $this->regionCode_display = $model->address->region_name;
         $this->provinceCode = $model->address->region_code.':'.($model->address->province_code ?? '0').':0:0';
