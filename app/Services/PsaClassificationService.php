@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Support\MockPsaClassificationData;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class PsaClassificationService
@@ -14,13 +17,26 @@ class PsaClassificationService
 
     public function __construct()
     {
+        $policy = app(PsaClassificationPolicy::class);
+        $policy->assertAllowed();
+        if ($policy->mock()) {
+            $this->endpoint = $this->version = $this->apiKey = '';
+
+            return;
+        }
+
         if (! config('services.psa_classification.get')) {
             throw new \Exception('PSA Classification not enabled');
         }
 
-        $this->endpoint = config('services.psa_classification.endpoint');
-        $this->version = config('services.psa_classification.version');
-        $this->apiKey = config('services.psa_classification.api_key');
+        $this->endpoint = (string) config('services.psa_classification.endpoint');
+        $this->version = (string) config('services.psa_classification.version');
+        $this->apiKey = (string) config('services.psa_classification.api_key');
+        if (! filter_var($this->endpoint, FILTER_VALIDATE_URL)
+            || ! in_array(parse_url($this->endpoint, PHP_URL_SCHEME), ['http', 'https'], true)
+            || trim($this->version) === '' || trim($this->apiKey) === '') {
+            throw new \RuntimeException('PSA Classification requires a valid endpoint, version, and API key.');
+        }
     }
 
     /**
@@ -30,11 +46,11 @@ class PsaClassificationService
      */
     public function parseKey(string $code): array
     {
-        $codeArray = explode(':', $code);
-
-        if (count($codeArray) <= 0) {
-            return [];
+        if (! preg_match('/^\d+:\d+:\d+:\d+$/D', $code)) {
+            throw new \InvalidArgumentException('Invalid PSA classification key.');
         }
+
+        $codeArray = explode(':', $code);
 
         return [
             'reg' => $codeArray[0] != 0 ? $codeArray[0] : null,
@@ -52,6 +68,12 @@ class PsaClassificationService
      */
     private function callApi(string $endpoint, array $parameters = []): array
     {
+        $policy = app(PsaClassificationPolicy::class);
+        $policy->assertAllowed();
+        if ($policy->mock()) {
+            return app(MockPsaClassificationData::class)->get($endpoint, $parameters);
+        }
+
         try {
             $url = $this->endpoint.'/'.$this->version.'/'.$endpoint;
 
@@ -63,21 +85,22 @@ class PsaClassificationService
                 ->retry(3, 200)
                 ->get($url);
 
-            if ($response->failed()) {
-                return [];
-            }
+            $response->throw();
 
             $decodedResponse = $response->json();
 
+            if (! is_array($decodedResponse) || ! isset($decodedResponse['count']) || ! is_array($decodedResponse['results'] ?? null)) {
+                throw new \RuntimeException('PSA Classification returned an invalid response.');
+            }
             if ($decodedResponse['count'] === 0) {
                 return [];
             }
 
-            $data = $decodedResponse['results'] ?? [];
+            $data = $decodedResponse['results'];
 
             return $data;
-        } catch (\Exception $e) {
-            throw $e;
+        } catch (ConnectionException|RequestException) {
+            throw new \RuntimeException('PSA Classification request failed. Check the live service configuration or explicitly enable mock mode in an eligible environment.');
         }
     }
 
