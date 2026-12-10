@@ -10,12 +10,9 @@
 	<!--begin::Logo-->
 	<div class="aside-logo flex-column-auto pt-15"
 		id="kt_aside_logo">
-		<a wire:navigate href="{{ route('dashboard') }}"
-			aria-label="Go to dashboard">
-			<img alt="Logo"
-				src="{{ asset('images/CSWDO.webp') }}"
-				class="h-75px bg-white rounded-circle">
-		</a>
+		<img alt="CSWDO"
+			src="{{ asset('images/CSWDO.webp') }}"
+			class="h-75px bg-white rounded-circle">
 	</div>
 	<!--end::Logo-->
 
