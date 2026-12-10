@@ -67,6 +67,7 @@ class Create extends Component
                     ($this->previousRecord->address->province_code ?? '0').':'.
                     ($this->previousRecord->address->municipality_code ?? '0').':0'
                 );
+                $this->includeSavedAddressOptions($this->previousRecord->address);
             }
 
             $this->dispatch('notification:alert', [
