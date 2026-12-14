@@ -45,7 +45,7 @@
                         @unless ($historical)
                             <x-form.input :name="'stagePositions.' . $stage['key']" label="Position" type="number" min="1"
                                 :max="count($stages)" wire:model.change="stagePositions.{{ $stage['key'] }}" />
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="d-flex flex-wrap gap-2 responsive-actions">
                                 <button type="button" class="btn btn-sm btn-light"
                                     wire:click="moveStage('{{ $stage['key'] }}', -1)" @disabled($index === 0)>Move
                                     Up</button>
