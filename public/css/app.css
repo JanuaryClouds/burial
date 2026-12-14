@@ -322,6 +322,24 @@ h1, h2, h3, h4, h5, h6 {
     overflow-wrap: anywhere;
 }
 
+/* Background images clip to the header without clipping its dropdown menus. */
+@media (max-width: 991.98px) {
+    #main-header-web {
+        min-height: 144px;
+        background-size: auto 144px !important;
+        /* The flagpole is 33px left of center in the 1396 by 240 banner. */
+        background-position: calc(50% + 144px * 33 / 240) center !important;
+    }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+    #main-header-web {
+        min-height: calc(100vw * 240 / 1396);
+        background-size: contain !important;
+        background-position: calc(50% + 100vw * 33 / 1396) center !important;
+    }
+}
+
 .header-title-content {
     position: relative;
     isolation: isolate;
