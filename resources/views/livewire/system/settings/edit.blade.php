@@ -43,16 +43,16 @@
     <input id="settings-mfa" class="form-control" wire:model="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
     @error('mfa_code') <p class="text-danger">{{ $message }}</p> @enderror
     <p>Every settings save requires a new code. If you just used this code, wait for the next one.</p>
-	<div class="d-flex justify-content-end align-items-center gap-2">
+	<div class="d-flex justify-content-end align-items-center gap-2 responsive-actions">
 		<a href={{ route('system.index') }}
 			class="btn btn-sm btn-light">
 			<x-icon.font-awesome class="fa-external-link" />
-			Back
+			<span>Back</span>
 		</a>
 		<x-button wire:click='save'
 			class="btn btn-sm btn-warning">
 			<x-icon.font-awesome class="fa-save" />
-			Update
+			<span>Update</span>
 		</x-button>
 	</div>
 </div>
