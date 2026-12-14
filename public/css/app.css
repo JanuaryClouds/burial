@@ -593,6 +593,17 @@ html #nprogress .peg {
     transform: translateX(var(--spa-loader-offset, 0px));
 }
 
+/* Center phone and tablet loaders independently of the banner's flagpole. */
+@media (max-width: 1199.98px) {
+    .spa-navigation-loader {
+        left: 0 !important;
+    }
+
+    .spa-navigation-loader__inner {
+        transform: none;
+    }
+}
+
 .spa-navigation-loader__logos {
     display: flex;
     align-items: center;
