@@ -11,6 +11,7 @@ import './page-loader.js';
 import './spa-loader.js';
 import './record-export.js';
 import './image-viewer.js';
+import './role-badge.js';
 import { initNavigationWidgets, disposeNavigationWidgets } from './navigation-widgets.js';
 import initStatusSubmitLoader from './status-submit-loader.js';
 
