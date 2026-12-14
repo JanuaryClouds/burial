@@ -31,13 +31,13 @@
 			</div>
 			<div class="modal-body">{{ $slot }}</div>
 			@isset($footer)
-				<div class="modal-footer">
+				<div class="modal-footer responsive-actions">
 					<button type="button"
 						class="btn btn-sm btn-light"
 						data-bs-dismiss="modal"
 						aria-label="Close">
 						<x-icon.font-awesome class="fa-xmark" />
-						Close
+						<span>Close</span>
 					</button>
 					{{ $footer }}
 				</div>
