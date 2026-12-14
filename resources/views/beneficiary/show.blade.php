@@ -3,24 +3,24 @@
 	<x-card>
 		<x-slot:header>{{ $beneficiary->fullname() }}</x-slot:header>
 		<livewire:beneficiary.show :beneficiary="$beneficiary" />
-		<x-slot:footer>
+		<x-slot:footer class="responsive-actions">
 			<a wire:navigate href="{{ route('beneficiary.index') }}"
 				class="btn btn-sm btn-light">
 				<i class="fa-solid fa-arrow-left"></i>
-				Back
+				<span>Back</span>
 			</a>
 			@can('update', [\App\Models\Beneficiary::class, $beneficiary])
 				<a wire:navigate href="{{ route('beneficiary.edit', $beneficiary) }}"
 					class="btn btn-sm btn-light">
 					<i class="fa-solid fa-pencil"></i>
-					Edit
+					<span>Edit</span>
 				</a>
 			@endcan
 			@if ($beneficiary->application)
 				<a wire:navigate href="{{ route('application.show', $beneficiary->application) }}"
 					class="btn btn-sm btn-info">
 					<x-icon.font-awesome class="fa-external-link" />
-					Application {{ $beneficiary->application->tracking_no }}
+					<span>Application {{ $beneficiary->application->tracking_no }}</span>
 				</a>
 			@endif
 		</x-slot:footer>

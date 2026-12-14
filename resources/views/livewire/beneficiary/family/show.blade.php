@@ -29,20 +29,20 @@
 				:label="'income'" />
 		</div>
 	</div>
-	<div class="d-flex justify-content-end align-items-center gap-2">
+	<div class="d-flex justify-content-end align-items-center gap-2 responsive-actions">
 		@can('delete', [\App\Models\BeneficiaryFamily::class, $member->load(['beneficiary.application'])])
 			<x-button wire:click="$parent.removeFamilyMember('{{ $member->uuid }}')"
 				wire:loading.attr="disabled"
 				class="btn-sm btn-warning">
 				<x-icon.font-awesome class="fa-trash-can" />
-				Remove Family Member
+				<span>Remove Family Member</span>
 			</x-button>
 		@endcan
 		@can('update', [\App\Models\BeneficiaryFamily::class, $member->load(['beneficiary.application'])])
 			<a wire:navigate href="{{ route('beneficiary.family.edit', $member) }}"
 				class="btn btn-sm btn-light">
 				<i class="fa-solid fa-pencil"></i>
-				Edit
+				<span>Edit</span>
 			</a>
 		@endcan
 	</div>
