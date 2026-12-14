@@ -9,7 +9,7 @@
 				placeholder="Reason for cancellation"
 				:required="true" />
 		</div>
-		<div class="col-12 d-flex justify-content-end gap-2">
+		<div class="col-12 d-flex justify-content-end gap-2 responsive-actions">
 			<x-modal :modalId="'confirmCancellationModal'"
 				:modalSize="'md'"
 				:buttonClass="'btn-sm btn-danger'"
@@ -25,7 +25,7 @@
 					<x-button wire:click="save" wire:loading.attr="disabled" wire:target="save"
 						class="btn-sm btn-danger">
 						<x-icon.font-awesome class="fa-stop" />
-						Cancel Application
+						<span>Cancel Application</span>
 					</x-button>
 				</x-slot:footer>
 			</x-modal>
