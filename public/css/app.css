@@ -6,6 +6,66 @@
  */
 
 /*# sourceMappingURL=custom.css.map */
+
+/* Opt in action groups without resizing unrelated buttons or modal bodies. */
+.responsive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.responsive-actions > .btn,
+.responsive-date-row .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.responsive-actions > .btn {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.responsive-actions > .btn > i,
+.responsive-date-row .btn > i {
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.responsive-actions > .btn > span,
+.responsive-date-row .btn > span {
+    min-width: 0;
+}
+
+.responsive-date-row > [class*="col-"] {
+    min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+    .responsive-actions {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+        align-items: stretch !important;
+    }
+
+    .responsive-actions > .btn,
+    .responsive-date-row .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .responsive-date-row .form-control {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
 @font-face {
     font-family: Helvetica;
     src: url(../fonts/Helvetica.ttf);
