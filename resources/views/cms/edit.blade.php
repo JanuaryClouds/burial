@@ -73,7 +73,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="card-footer d-flex gap-2 justify-content-end">
+                <div class="card-footer d-flex gap-2 justify-content-end responsive-actions">
                     @if (Route::has($resource . '.update') && auth()->user()->hasRole('superadmin'))
                         <button type="submit" class="btn btn-primary btn-sm">
                             Save
