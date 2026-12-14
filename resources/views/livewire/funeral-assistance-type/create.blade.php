@@ -18,16 +18,16 @@
 		name="form.description"
 		label="Description"
 		:required="true" />
-	<div class="d-flex justify-content-end align-items-center gap-4">
+	<div class="d-flex justify-content-end align-items-center gap-4 responsive-actions">
 		<x-button wire:click='clearForm'
 			class="btn-sm btn-light">
 			<x-icon.font-awesome class="fa-xmark" />
-			Clear
+			<span>Clear</span>
 		</x-button>
 		<x-button wire:click='save'
 			class="btn-sm btn-success">
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Save
+			<span>Save</span>
 		</x-button>
 	</div>
 </div>

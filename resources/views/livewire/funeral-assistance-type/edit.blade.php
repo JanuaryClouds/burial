@@ -19,16 +19,16 @@
 		label="Workflow"
 		:options="$workflows"
         :selected="$form->workflowUuid" />
-	<div class="d-flex justify-content-end align-items-center gap-4">
+	<div class="d-flex justify-content-end align-items-center gap-4 responsive-actions">
 		<a href="{{ route('funeral_assistance_types.index') }}"
 			class="btn btn-sm btn-light">
 			<x-icon.font-awesome class="fa-arrow-right" />
-			Back
+			<span>Back</span>
 		</a>
 		<x-button wire:click='save'
 			class="btn-sm btn-success">
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Save
+			<span>Save</span>
 		</x-button>
 	</div>
 </div>

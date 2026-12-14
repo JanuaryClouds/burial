@@ -38,17 +38,17 @@
 					label="Active" />
 			</div>
 		</div>
-		<div class="d-flex justify-content-end align-items-center gap-2">
+		<div class="d-flex justify-content-end align-items-center gap-2 responsive-actions">
 			<a href="{{ route('document_requirements.index') }}"
 				class="btn btn-sm btn-light">
 				<x-icon.font-awesome class="fa-xmark" />
-				Cancel
+				<span>Cancel</span>
 			</a>
 			<x-button wire:click='update'
 				wire:loading.attr='disabled'
 				class="btn-sm btn-success">
 				<x-icon.font-awesome class="fa-floppy-disk" />
-				Update
+				<span>Update</span>
 			</x-button>
 		</div>
 	</x-card>
