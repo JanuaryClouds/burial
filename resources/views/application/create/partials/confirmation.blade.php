@@ -63,12 +63,12 @@
 			</ul>
 		</x-callout>
 	@endif
-	<x-slot:footer>
+	<x-slot:footer class="responsive-actions">
 		@if ($clientUuid || $beneficiaryUuid || $relationshipId)
 			<x-button wire:click="clearForm"
 				class="btn-sm btn-danger">
 				<x-icon.font-awesome class="fa-xmark" />
-				Clear Form
+				<span>Clear Form</span>
 			</x-button>
 		@endif
 		@if ($agreedToTerms)
@@ -76,7 +76,7 @@
 				wire:loading.attribute="disabled"
 				class="btn-sm btn-success">
 				<x-icon.font-awesome class="fa-floppy-disk" />
-				Submit
+				<span>Submit</span>
 			</x-button>
 		@endif
 	</x-slot:footer>

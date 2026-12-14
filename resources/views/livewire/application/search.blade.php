@@ -11,16 +11,16 @@
 						wire:loading.attr='disabled'
 						wire:model="code"
 						wire:keydown.enter="search()" />
-					<x-slot:footer>
+					<x-slot:footer class="responsive-actions">
 						<x-button wire:click="clear()"
 							class="btn-light">
 							<x-icon.font-awesome class="fa-xmark" />
-							Clear
+							<span>Clear</span>
 						</x-button>
 						<x-button wire:click="search"
 							class="btn-primary">
 							<x-icon.font-awesome class="fa-magnifying-glass" />
-							Search
+							<span>Search</span>
 						</x-button>
 					</x-slot:footer>
 				</x-card>
@@ -57,7 +57,7 @@
 							class="btn btn-sm btn-info"
 							role="button">
 							<x-icon.font-awesome class="fa-up-right-from-square" />
-							View Application
+							<span>View Application</span>
 						</a>
 					</x-slot:footer>
 				</x-card>

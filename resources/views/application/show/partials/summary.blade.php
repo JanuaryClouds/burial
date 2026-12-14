@@ -8,27 +8,27 @@
     @else
         <livewire:application.summary :application="$application" defer />
     @endif
-    <x-slot:footer>
+    <x-slot:footer class="responsive-actions">
         @if (! auth()->user()->isInternal() || auth()->user()->hasOfficeAccess())
             <a wire:navigate href="{{ route('client.show', $application->client) }}" class="btn btn-sm btn-light">
                 <x-icon.font-awesome class="fa-up-right-from-square" />
-                Show Client
+                <span>Show Client</span>
             </a>
             <a wire:navigate href="{{ route('beneficiary.show', $application->beneficiary) }}" class="btn btn-sm btn-light">
                 <x-icon.font-awesome class="fa-up-right-from-square" />
-                Show Beneficiary
+                <span>Show Beneficiary</span>
             </a>
             @can('changeClaimant', $application)
                 <a href="{{ route('application.change-claimant', $application) }}" class="btn btn-sm btn-warning">
                     <x-icon.font-awesome class="fa-user-pen" />
-                    Change Claimant
+                    <span>Change Claimant</span>
                 </a>
             @endcan
             <x-modal wire:ignore.self wire:key="tracker-slip-{{ $application->uuid }}"
                 :modalId="'tracker-slip-modal'" :modalTitle="'Tracker Slip'" :modalSize="'md'" :buttonClass="'btn-sm btn-primary'">
                 <x-slot:triggerButton>
                     <x-icon.font-awesome class="fa-qrcode" />
-                    Show Tracker Slip
+                    <span>Show Tracker Slip</span>
                 </x-slot:triggerButton>
                 @include('application.partials.codes', [
                     'qrCode' => $qrCode,
@@ -38,7 +38,7 @@
                     <a href="{{ route('application.tracker-slip', $application) }}" target="_blank"
                         class="btn btn-sm btn-primary">
                         <x-icon.font-awesome class="fa-print" />
-                        Print
+                        <span>Print</span>
                     </a>
                 </x-slot:footer>
             </x-modal>

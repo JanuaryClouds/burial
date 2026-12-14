@@ -11,26 +11,26 @@
 		<x-card>
 			<x-data-table :navigate="true" :columns="$columns" :data="$mappedApplications" :data-table-id="$dataTableId"
                 :card-fields="['primary' => 'tracking_no', 'secondary' => 'client', 'tertiary' => 'beneficiary', 'badge' => 'status', 'date' => 'application_date']" />
-			<x-slot:footer>
+			<x-slot:footer class="responsive-actions">
 				@can('office-access')
                     @can('view-reports')
 					<a href="{{ route('report.index') }}"
 						class="btn btn-primary">
 						<x-icon.font-awesome class="fa-chart-bar" />
-						Generate Report
+						<span>Generate Report</span>
 					</a>
                     @endcan
 					<a wire:navigate href="{{ route('application.search') }}"
 						class="btn btn-primary">
 						<x-icon.font-awesome class="fa-qrcode" />
-						Scan Barcode
+						<span>Scan Barcode</span>
 					</a>
 				@endcan
 
                 @can('walk-in-intake')
                     <a href="{{ route('walk-in.index') }}" class="btn btn-primary">
                         <x-icon.font-awesome class="fa-person-walking" />
-                        Walk-in Intake
+                        <span>Walk-in Intake</span>
                     </a>
                 @endcan
                 @include('components.record-export-trigger')
@@ -38,7 +38,7 @@
 					<a wire:navigate href="{{ route('application.create') }}"
 						class="btn btn-primary">
 						<x-icon.font-awesome class="fa-plus" />
-						New Application
+						<span>New Application</span>
 					</a>
 				@endif
 			</x-slot:footer>
