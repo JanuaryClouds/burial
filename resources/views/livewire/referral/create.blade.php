@@ -10,7 +10,7 @@
 				label="Reason"
 				:required="true" />
 		</div>
-		<div class="col-12 d-flex justify-content-end gap-2">
+		<div class="col-12 d-flex justify-content-end gap-2 responsive-actions">
 			<x-modal :modalId="'confirmReferralModal'"
 				:modalSize="'md'"
 				:modalTitle="'Confirm Referral'"
@@ -29,7 +29,7 @@
 					<x-button wire:click="save" wire:loading.attr="disabled" wire:target="save"
 						class="btn-sm btn-danger">
 						<x-icon.font-awesome class="fa-exclamation-triangle" />
-						Refer
+						<span>Refer</span>
 					</x-button>
 				</x-slot:footer>
 			</x-modal>
