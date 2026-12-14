@@ -1,6 +1,6 @@
 <div class="d-flex flex-column">
 	<div class="stepper stepper-pills">
-		<div class="stepper-nav flex-wrap flex-lg-nowrap d-flex justify-content-around align-items-center">
+		<div class="stepper-nav flex-wrap flex-lg-nowrap d-flex justify-content-around align-items-center row-gap-5">
 			@foreach ($statusIndicators as $label => $indicator)
 				<div
 					class="stepper-item w-100 w-lg-auto {{ $indicator === 'completed' ? 'completed' : ($indicator === 'current' ? 'current' : '') }}">
@@ -30,7 +30,7 @@
 	@if ($application->cancellation || $application->referral || $application->rejection)
 		<div class="separator separator-dashed my-4"></div>
 		<div class="stepper stepper-pills">
-			<div class="stepper-nav flex-wrap flex-lg-nowrap d-flex justify-content-around align-items-center">
+			<div class="stepper-nav flex-wrap flex-lg-nowrap d-flex justify-content-around align-items-center row-gap-5">
 				<div class="stepper-item w-100 w-lg-auto completed">
 					<div class="stepper-wrapper d-flex align-items-center">
 						<div class="stepper-icon w-60px h-60px">
