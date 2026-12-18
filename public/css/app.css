@@ -498,6 +498,11 @@ h1, h2, h3, h4, h5, h6 {
 .record-data-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin-top:auto; padding-top:1.5rem; font-size:.9rem; }
 a.record-data-card:hover { border-color:var(--bs-primary); color:var(--bs-body-color); }
 a.record-data-card:focus-visible { outline:3px solid var(--bs-primary); outline-offset:3px; }
+
+[data-document-upload] :is(input[type='file'], [data-remove-document-upload]):focus-visible {
+    outline: 2px solid var(--bs-primary) !important;
+    outline-offset: 2px;
+}
 .record-data-table-footer { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.5rem; }
 .record-data-table-pagination { display:flex; gap:.25rem; margin-left:auto; }
 .record-data-table-pagination .btn { padding:.5rem .65rem; }
