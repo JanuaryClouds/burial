@@ -15,5 +15,6 @@ Required behavior expresses project intent. Current implementation notes and lin
 | SMS and interview notifications; `app/Services/InterviewSchedulingService.php`, `app/Services/SmsService.php`, `app/Services/NotificationService.php`, `app/Http/Controllers/InterviewController.php`, `config/services.php` | [SMS](sms.md); also workflow transitions when changing scheduling |
 | Processing, claimant replacement, recommendations, payments, versioned workflows and custom fields; relevant services, policies, models, migrations and Livewire components | [Workflow transitions](workflow-transitions.md) and business actors |
 | Tests and verification; `tests/**`, `phpunit.xml`, `.env.testing`, `phpstan.neon`, CI and database setup | [Testing](testing.md), plus rules for the behavior under test |
+| Browser-facing behavior, including UI interactions, rendering, and layout; tasks that may require browser verification | [Browser verification](browser-verification.md) |
 
 For `config/services.php`, read the rules for the integration being changed. For rule edits, read this index and the affected rule files. Keep links and mappings current without expanding unrelated rules.

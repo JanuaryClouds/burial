@@ -154,17 +154,4 @@ The project runs within Hostinger's hosting restrictions and does not use Node.j
 - Report relevant findings, decisions, failures, and outstanding work without unnecessary repetition.
 - Do not sacrifice correctness, security, or acceptance criteria for token efficiency.
 
-=== browser verification ===
-
-# Browser Verification
-
-- Perform browser verification only when necessary to validate behavior that cannot be adequately verified through other methods.
-- Define the specific scenarios and expected outcomes before initiating browser verification.
-- Limit browser interactions to the approved verification scenarios.
-- Avoid exploratory navigation and unrelated functionality.
-- Prefer targeted element inspection over full-page snapshots where supported.
-- Capture screenshots only when visual verification is necessary.
-- Avoid repeating successful verification unless subsequent changes invalidate the results.
-- Report unresolved browser verification issues for human intervention when further investigation becomes disproportionate.
-
 </context-and-token-efficiency>
