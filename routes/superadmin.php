@@ -6,6 +6,7 @@ use App\Http\Controllers\DocumentCleanupController;
 use App\Http\Controllers\DocumentRequirementController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\FailedEmailController;
+use App\Http\Controllers\FaqController;
 use App\Http\Controllers\FuneralAssistanceTypeController;
 use App\Http\Controllers\ModeOfAssistanceController;
 use App\Http\Controllers\RoleController;
@@ -18,6 +19,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('role:superadmin')
     ->group(function () {
+        Route::controller(FaqController::class)
+            ->prefix('system/faqs')
+            ->name('system.faqs.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{faq}/edit', 'edit')->withTrashed()->name('edit');
+            });
+
         Route::prefix('system/document-cleanup')->name('system.document-cleanup.')->middleware(RecoveryPrivacy::class)->group(function () {
             Route::get('/', [DocumentCleanupController::class, 'index'])->name('index');
             Route::post('/preview', [DocumentCleanupController::class, 'preview'])->middleware('throttle:document-cleanup')->name('preview');
