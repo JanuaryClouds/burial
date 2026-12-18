@@ -99,7 +99,7 @@ Run commands from the repository root after cloning. Examples use PowerShell, ma
 
 ## Superadmin security
 
-**Superadmin MFA is mandatory:** authenticator-app TOTP is required at every login and for each system-settings save, internal-account disabling, and superadmin role change. Single-use recovery codes permit restricted authenticator replacement only. See [Superadmin MFA operations](docs/superadmin-mfa.md) for enrollment, recovery, emergency reset, and deployment requirements.
+**Superadmin MFA is mandatory:** authenticator-app TOTP is required at every login and for each system-settings save, internal-account disabling, and superadmin role change. Single-use recovery codes permit restricted authenticator replacement only. See [Superadmin MFA operations](docs/security/superadmin-mfa.md) for enrollment, recovery, emergency reset, and deployment requirements.
 
 The login flow is password verification followed by a code from a compatible authenticator app before granting application access or issuing application API tokens. Enrollment generates a unique random secret per account, presents it as a QR code, and requires a valid code before activation. Store the secret encrypted; never commit secrets, enrollment QR codes, or recovery codes to the repository or logs.
 
