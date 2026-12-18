@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DocumentRequirement;
+use App\Models\Faq;
 use App\Models\FuneralAssistanceType;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -82,7 +83,7 @@ class CitizenAccessController extends Controller
             'services',
             'documents',
             'pageTitle',
-        ));
+        ) + ['faqs' => Faq::query()->inDisplayOrder()->get()]);
     }
 
     public function sso()
