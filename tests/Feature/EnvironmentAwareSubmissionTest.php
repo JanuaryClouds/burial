@@ -122,6 +122,48 @@ class EnvironmentAwareSubmissionTest extends TestCase
         $service->submit($draft->uuid, $draft->version, []);
     }
 
+    public function test_citizen_document_fields_identify_their_requirement_and_only_the_rejected_file_has_an_error(): void
+    {
+        config(['services.fileserver.mock' => true]);
+        $owner = $this->citizen();
+        $client = $this->client($owner);
+        $beneficiary = $this->beneficiary($owner);
+        DocumentRequirement::create(['name' => 'Death Certificate', 'source' => 'Registry', 'is_required' => true, 'is_active' => true]);
+        DocumentRequirement::create(['name' => 'Funeral Contract', 'source' => 'Funeral Home', 'is_required' => false, 'is_active' => true]);
+
+        $form = Livewire::test(Create::class)
+            ->set('clientUuid', $client->uuid)->set('beneficiaryUuid', $beneficiary->uuid)->set('relationshipId', '1')
+            ->set('images.death_certificate', UploadedFile::fake()->createWithContent('certificate.txt', 'Not an image'))
+            ->assertHasErrors(['images.death_certificate']);
+
+        $html = new \DOMDocument;
+        $html->loadHTML($form->html(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        $xpath = new \DOMXPath($html);
+        foreach (['Death Certificate' => true, 'Funeral Contract' => false] as $name => $rejected) {
+            $label = $xpath->query('//label[normalize-space(.)="'.$name.'"]')->item(0);
+            $this->assertInstanceOf(\DOMElement::class, $label);
+            $inputId = $label->getAttribute('for');
+            $this->assertNotSame('', $inputId);
+            $input = $xpath->query('//*[@id="'.$inputId.'"]');
+            $this->assertSame(1, $input->length);
+            $field = $input->item(0);
+            $this->assertSame('file', $field->getAttribute('type'));
+            $this->assertSame($rejected ? 'true' : '', $field->getAttribute('aria-invalid'));
+            $descriptions = [];
+            foreach (explode(' ', $field->getAttribute('aria-describedby')) as $descriptionId) {
+                $descriptions[] = $xpath->query('//*[@id="'.$descriptionId.'"]')->item(0)?->textContent;
+            }
+            $this->assertStringStartsWith($rejected ? 'Required.' : 'Optional.', $descriptions[0]);
+            if ($rejected) {
+                $this->assertStringContainsString('jpeg', $descriptions[1]);
+            } else {
+                $this->assertCount(1, $descriptions);
+            }
+        }
+
+        $form->call('removeImage', 'death_certificate')->assertHasNoErrors('images.death_certificate');
+    }
+
     public function test_citizen_form_submits_distinct_encrypted_multipart_documents_and_fetches_each_saved_file(): void
     {
         $this->freezeTime();
