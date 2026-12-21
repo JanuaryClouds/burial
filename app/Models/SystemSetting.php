@@ -34,6 +34,13 @@ class SystemSetting extends Model
         return (bool) self::query()->first()?->walk_in_intake_enabled;
     }
 
+    public static function departmentEmail(): string
+    {
+        return trim((string) self::query()->value('department_email'))
+            ?: trim((string) config('services.cswdo.department_email'))
+            ?: 'cswdotaguigcity@gmail.com';
+    }
+
     public static function exceptAttributes()
     {
         return [

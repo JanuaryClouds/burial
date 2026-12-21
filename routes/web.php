@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\MfaController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\UserController;
 use App\Http\Controllers\CitizenAccessController;
+use App\Http\Controllers\CitizenFeedbackController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\WalkInIntakeController;
@@ -62,6 +63,14 @@ Route::middleware(['auth', 'active.check'])
 
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
+
+        Route::get('/help', [CitizenFeedbackController::class, 'help'])
+            ->middleware('can:view-client-help')->name('client.help');
+        Route::middleware('can:submit-citizen-feedback')->group(function () {
+            Route::get('/feedback', [CitizenFeedbackController::class, 'create'])->name('client.feedback.create');
+            Route::post('/feedback', [CitizenFeedbackController::class, 'store'])
+                ->middleware('throttle:10,1')->name('client.feedback.store');
+        });
 
         foreach (['applications', 'clients', 'beneficiaries'] as $report) {
             Route::get($report.'/export', [ExportController::class, 'download'])

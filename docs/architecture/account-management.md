@@ -63,5 +63,5 @@ from authentication/authorization history. Rows and details show risk scores and
 reasons; historical entries remain unscored. Staff owners receive medium/high-risk
 alerts through the existing internal notification bell. These alerts have no
 Portal dependency and do not grant access to the full audit page. See
-[Security controls](../security-hardening.md#staff-authentication-monitoring) for
+[Security controls](../security/security-hardening.md#staff-authentication-monitoring) for
 events, default checks, notification grouping, and operational limitations.

@@ -14,13 +14,12 @@
 				</div>
 			</x-callout>
 			<div class="row">
-				@error('images')
-                    <p class="text-danger">{{ $message }}</p>
-                @enderror
+				<div role="alert">
+					@error('images')
+						<p class="text-danger">{{ $message }}</p>
+					@enderror
+				</div>
 				@foreach ($applicableDocuments as $document)
-                    @if (isset($savedDocuments[$document->id]))
-                        <p class="text-success">{{ $document->name }} is saved with this draft. Leave its upload empty to reuse it.</p>
-                    @endif
 					@php
 
 						$displayName = $document['name'];
@@ -29,18 +28,28 @@
 						    $displayName .= ' (For Muslim Citizen Only)';
 						}
 
-						$nameKey = str_replace(' ', '_', strtolower($document['name']));
+						$nameKey = $document->uploadKey();
+						$inputId = 'application-document-' . $document->id;
 
 						$model = "images.{$nameKey}";
 						$image = data_get($images, $nameKey);
 
-						$preview =
-						    $image instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile ? $image->temporaryUrl() : null;
+						$selected = $image instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+						$preview = $selected && ! $errors->has($model) && $image->isPreviewable() ? $image->temporaryUrl() : null;
+						$requirement = match (true) {
+						    $skipImages => 'Optional in this environment. Files will not be stored.',
+						    isset($savedDocuments[$document->id]) => $displayName . ' is saved with this draft. Leave this field empty to reuse the saved document.',
+						    ! $document->is_required => 'Optional.',
+						    $preview !== null => 'Required. File selected for submission.',
+						    default => 'Required. Select a file before submitting.',
+						};
 					@endphp
 
-					<div class="col-12 col-md-6 d-flex flex-column gap-4 {{ $document['for_muslim'] ? 'muslim-requirements' : '' }}">
-						<x-form.image :wire:model="$model"
-							:label="$displayName" />
+					<div wire:key="{{ $inputId }}" data-document-upload data-document-name="{{ $displayName }}"
+						class="col-12 col-md-6 d-flex flex-column gap-4 {{ $document['for_muslim'] ? 'muslim-requirements' : '' }}">
+						<x-form.image :id="$inputId" :wire:model="$model" :label="$displayName"
+							:instructions="$requirement . ' JPEG, PNG, or WebP, up to 10 MiB.'" />
+						<p wire:ignore role="status" aria-atomic="true" data-document-upload-status class="form-text mb-0"></p>
 						<div
 							class="d-flex justify-content-center w-100 h-100 px-4 py-3 border-2 border-dashed border-gray-200 rounded bg-gray-100"
 							style="max-height: 300px;">
@@ -50,24 +59,16 @@
 									class="img-thumbnail object-fit-contain"
 									style="max-width: 100%; max-height: 300px;" />
 							@else
-								<p class="fs-6 text-muted text-uppercase mb-0 fw-semibold align-self-center"
-									wire:target="{{ $model }}"
-									wire:loading.remove>Preview Here</p>
-								<p class="fs-6 text-muted text-uppercase mb-0 fw-semibold align-self-center"
-									wire:target="{{ $model }}"
-									wire:loading>Uploading...</p>
+								<p class="fs-6 text-muted text-uppercase mb-0 fw-semibold align-self-center">Preview Here</p>
 							@endif
 						</div>
-						@if ($preview)
+						@if ($selected)
 							<span class="align-self-center">
-								<x-button wire:click="removeImage('{{ $nameKey }}')"
-									wire:loading.attr="disabled"
+								<x-button type="button" data-remove-document-upload="{{ $nameKey }}"
+									aria-label="Remove {{ $displayName }}"
 									class="btn-sm btn-danger">
-									<x-icon.font-awesome class="fa-trash" />
-									<span wire:loading.remove
-										wire:target="{{ $model }}">Remove</span>
-									<span wire:loading
-										wire:target="{{ $model }}">Removing...</span>
+									<x-icon.font-awesome class="fa-trash" aria-hidden="true" />
+									<span>Remove</span>
 								</x-button>
 							</span>
 						@endif

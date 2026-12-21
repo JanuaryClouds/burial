@@ -137,3 +137,21 @@ The project runs within Hostinger's hosting restrictions and does not use Node.j
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+<context-and-token-efficiency>
+
+=== context and token efficiency ===
+
+# Context and Token Efficiency
+
+- Load only project rules, skills, and documentation applicable to the task, including all mandatory project constraints.
+- Limit codebase exploration to relevant files, components, and dependencies.
+- Expand the investigation only when necessary to establish correctness.
+- Avoid repeatedly retrieving unchanged information already available in context.
+- Scale planning, reasoning, verification, and documentation to the complexity and risk of the task.
+- Prefer targeted searches and concise command outputs.
+- Avoid redundant verification commands unless changes invalidate previous results.
+- Report relevant findings, decisions, failures, and outstanding work without unnecessary repetition.
+- Do not sacrifice correctness, security, or acceptance criteria for token efficiency.
+
+</context-and-token-efficiency>

@@ -217,19 +217,22 @@ class AuthenticationMonitoringTest extends TestCase
         $ordinary = activity('success')->causedByAnonymous()->log('Application processed');
         $admin = User::factory()->superadmin()->create();
         $this->actingAs($admin);
-        $securityTable = Livewire::withoutLazyLoading()->test(Table::class, ['kind' => 'security']);
+        $securityTable = Livewire::withoutLazyLoading()->test(Table::class, ['kind' => 'security'])
+            ->assertSee('Authentication and Authorization');
         $rows = $securityTable->get('mappedLogs')->keyBy('id');
         $this->assertCount(2, $rows);
         $this->assertIsInt($rows[$scored->id]['risk_score']);
         $this->assertSame('Not assessed', $rows[$legacy->id]['risk_score']);
-        $general = Livewire::test(Table::class, ['kind' => 'general']);
+        $general = Livewire::test(Table::class, ['kind' => 'general'])->assertSee('General Activity');
         $this->assertSame([$ordinary->id], $general->get('mappedLogs')->pluck('id')->all());
         activity('success')->causedByAnonymous()->log('Another operation');
         $general->call('loadData')->assertDispatched('refresh-dataTable');
         $this->assertCount(2, $general->get('mappedLogs'));
         $this->get(route('system.logs.show', $scored))->assertOk()->assertSee('Risk Score')->assertSee('Affected Account');
         $this->get(route('system.logs.show', $legacy))->assertOk()->assertSee('Not assessed');
-        Livewire::test(Index::class)->assertSee('General Activity')->assertSee('Authentication and Authorization');
+        Livewire::test(Index::class)
+            ->assertSee('aria-label="General activity"', false)
+            ->assertSee('aria-label="Authentication and authorization activity"', false);
     }
 
     public function test_staff_cannot_read_log_routes_or_invoke_log_components_but_can_read_own_alerts(): void

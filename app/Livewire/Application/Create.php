@@ -118,9 +118,26 @@ class Create extends Component
         }
     }
 
-    public function removeImage(string $key)
+    public function updatedImages(mixed $file, ?string $key): void
+    {
+        if ($key === null || $file === null || app(FileserverPolicy::class)->skip()) {
+            return;
+        }
+
+        $field = 'images.'.$key;
+        $this->resetValidation($field);
+
+        try {
+            app(ImageUploadValidator::class)->validate($file, $field);
+        } catch (ValidationException $exception) {
+            $this->addError($field, $exception->validator->errors()->first($field));
+        }
+    }
+
+    public function removeImage(string $key): void
     {
         unset($this->images[$key]);
+        $this->resetValidation('images.'.$key);
     }
 
     public function clearForm()

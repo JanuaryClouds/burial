@@ -30,18 +30,18 @@
 				label="For Muslim" />
 		</div>
 	</div>
-	<div class="d-flex justify-content-end align-items-center gap-2">
+	<div class="d-flex justify-content-end align-items-center gap-2 responsive-actions">
 		<x-button wire:click='clear'
 			wire:loading.attr='disabled'
 			class="btn-sm btn-light">
 			<x-icon.font-awesome class="fa-xmark" />
-			Clear
+			<span>Clear</span>
 		</x-button>
 		<x-button wire:click='save'
 			wire:loading.attr='disabled'
 			class="btn-sm btn-success">
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Save
+			<span>Save</span>
 		</x-button>
 	</div>
 </div>

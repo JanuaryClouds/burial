@@ -61,6 +61,9 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('office-access', fn (User $user) => $user->hasOfficeAccess());
         Gate::define('search-applications', fn (User $user) => $user->canSearchApplications());
         Gate::define('view-record-index', fn (User $user) => ! $user->isInternal() || $user->hasOfficeAccess());
+        Gate::define('view-client-help', fn (User $user): bool => app(AccountAccess::class)->isCitizen($user));
+        Gate::define('submit-citizen-feedback', fn (User $user): bool => app(AccountAccess::class)->isCitizen($user)
+            && app(AccountAccess::class)->isActive($user));
         Gate::define('view-reports', fn (User $user) => $user->canOfficeAction('View Report') || $user->canOfficeAction('View Any Report'));
         Gate::define('create-reports', fn (User $user) => $user->canOfficeAction('Create Report'));
         Gate::define('walk-in-enabled', fn (User $user) => SystemSetting::walkInIntakeEnabled());

@@ -19,7 +19,7 @@
                     @endif
                 @endforeach
             </div>
-            <div class="card-footer d-flex gap-2 justify-content-end">
+            <div class="card-footer d-flex gap-2 justify-content-end responsive-actions">
                 <a href="{{ route('cms.' . $type . 's') }}" class="btn btn-light">
                     Back
                 </a>

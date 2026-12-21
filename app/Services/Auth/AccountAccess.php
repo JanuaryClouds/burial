@@ -83,7 +83,7 @@ class AccountAccess
             return false;
         }
         if (! $this->isActive($user)) {
-            if ($user->isInternal() || ! in_array($ability, ['view', 'viewAny', 'view-record-index'], true)) {
+            if ($user->isInternal() || ! in_array($ability, ['view', 'viewAny', 'view-record-index', 'view-client-help'], true)) {
                 return false;
             }
         }

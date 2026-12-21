@@ -35,7 +35,7 @@
                 @enderror
             @endforeach
             @unless ($historical)
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 responsive-actions">
                     <button type="button" class="btn btn-sm btn-light"
                         wire:click="moveField('{{ $stage['key'] }}', '{{ $field['key'] }}', -1)"
                         @disabled($fieldIndex === 0)>Move Up</button>

@@ -15,21 +15,21 @@
 			</div>
 		@endforeach
 	</div>
-	<div class="d-flex justify-content-end align-items-center gap-4">
+	<div class="d-flex justify-content-end align-items-center gap-4 responsive-actions">
 		<x-button wire:click="clearPermissions"
 			class="btn-sm btn-light">
 			<x-icon.font-awesome class="fa-circle-xmark" />
-			Clear Permissions
+			<span>Clear Permissions</span>
 		</x-button>
 		<a href="{{ route('role.index') }}"
 			class="btn btn-sm btn-light">
 			<x-icon.font-awesome class="fa-xmark" />
-			Cancel
+			<span>Cancel</span>
 		</a>
 		<x-button class="btn-sm btn-success"
 			wire:click='save'>
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Save
+			<span>Save</span>
 		</x-button>
 	</div>
 </div>

@@ -6,6 +6,66 @@
  */
 
 /*# sourceMappingURL=custom.css.map */
+
+/* Opt in action groups without resizing unrelated buttons or modal bodies. */
+.responsive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.responsive-actions > .btn,
+.responsive-date-row .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.responsive-actions > .btn {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.responsive-actions > .btn > i,
+.responsive-date-row .btn > i {
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.responsive-actions > .btn > span,
+.responsive-date-row .btn > span {
+    min-width: 0;
+}
+
+.responsive-date-row > [class*="col-"] {
+    min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+    .responsive-actions {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+        align-items: stretch !important;
+    }
+
+    .responsive-actions > .btn,
+    .responsive-date-row .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .responsive-date-row .form-control {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
 @font-face {
     font-family: Helvetica;
     src: url(../fonts/Helvetica.ttf);
@@ -262,6 +322,24 @@ h1, h2, h3, h4, h5, h6 {
     overflow-wrap: anywhere;
 }
 
+/* Background images clip to the header without clipping its dropdown menus. */
+@media (max-width: 991.98px) {
+    #main-header-web {
+        min-height: 144px;
+        background-size: auto 144px !important;
+        /* The flagpole is 33px left of center in the 1396 by 240 banner. */
+        background-position: calc(50% + 144px * 33 / 240) center !important;
+    }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+    #main-header-web {
+        min-height: calc(100vw * 240 / 1396);
+        background-size: contain !important;
+        background-position: calc(50% + 100vw * 33 / 1396) center !important;
+    }
+}
+
 .header-title-content {
     position: relative;
     isolation: isolate;
@@ -420,6 +498,11 @@ h1, h2, h3, h4, h5, h6 {
 .record-data-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin-top:auto; padding-top:1.5rem; font-size:.9rem; }
 a.record-data-card:hover { border-color:var(--bs-primary); color:var(--bs-body-color); }
 a.record-data-card:focus-visible { outline:3px solid var(--bs-primary); outline-offset:3px; }
+
+[data-document-upload] :is(input[type='file'], [data-remove-document-upload]):focus-visible {
+    outline: 2px solid var(--bs-primary) !important;
+    outline-offset: 2px;
+}
 .record-data-table-footer { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.5rem; }
 .record-data-table-pagination { display:flex; gap:.25rem; margin-left:auto; }
 .record-data-table-pagination .btn { padding:.5rem .65rem; }
@@ -513,6 +596,17 @@ html #nprogress .peg {
     gap: 1.5rem;
     text-align: center;
     transform: translateX(var(--spa-loader-offset, 0px));
+}
+
+/* Center phone and tablet loaders independently of the banner's flagpole. */
+@media (max-width: 1199.98px) {
+    .spa-navigation-loader {
+        left: 0 !important;
+    }
+
+    .spa-navigation-loader__inner {
+        transform: none;
+    }
 }
 
 .spa-navigation-loader__logos {

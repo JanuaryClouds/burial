@@ -13,7 +13,7 @@
 		{{ $slot }}
 	</div>
 	@isset($footer)
-		<div class="card-footer d-flex justify-content-end gap-2">
+		<div {{ $footer->attributes->class(['card-footer d-flex justify-content-end gap-2']) }}>
 			{{ $footer }}
 		</div>
 	@endisset

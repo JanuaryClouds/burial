@@ -3,19 +3,19 @@
 	@if ($clientUuid)
 		<livewire:client.show :uuid="$clientUuid"
 			defer />
-		<x-slot:footer>
+		<x-slot:footer class="responsive-actions">
 			@if ($clientUuid)
 				<a wire:navigate href="{{ route('client.edit', $clientUuid) }}"
 					class="btn btn-sm btn-light">
 					<x-icon.font-awesome class="fa-pen-to-square" />
-					Edit Client Draft
+					<span>Edit Client Draft</span>
 				</a>
 			@endif
 			<x-button wire:click="$set('clientUuid', '')"
 				wire:loading.attr='disabled'
 				class="btn-sm btn-danger">
 				<x-icon.font-awesome class="fa-xmark" />
-				Unselect Client Draft
+				<span>Unselect Client Draft</span>
 			</x-button>
 		</x-slot:footer>
 	@else
@@ -35,7 +35,7 @@
 					class="btn btn-sm btn-primary"
 					role="button">
 					<x-icon.font-awesome class="fa-up-right-from-square" />
-					Draft a New Client
+					<span>Draft a New Client</span>
 				</a>
 			</x-slot:options>
 		</x-alert>

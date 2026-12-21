@@ -1,22 +1,22 @@
 <x-card>
     <x-slot:header>Printable Documents</x-slot:header>
-    <div class="d-flex flex-wrap gap-3">
+    <div class="d-flex flex-wrap gap-3 responsive-actions">
         <a href="{{ route('application.print', $application) }}" target="_blank" class="btn btn-sm btn-light">
-            <x-icon.font-awesome class="fa-print" /> Print GIS Form
+            <x-icon.font-awesome class="fa-print" /> <span>Print GIS Form</span>
         </a>
         @if ($application->currentRecommendation())
             <a href="{{ route('application.certificate', $application) }}" target="_blank" class="btn btn-sm btn-light">
-                <x-icon.font-awesome class="fa-certificate" /> Print Certificate
+                <x-icon.font-awesome class="fa-certificate" /> <span>Print Certificate</span>
             </a>
         @endif
     </div>
     <h4 class="mt-6">Accessory Documents</h4>
     @if ($application->currentRecommendation())
-        <div class="d-flex flex-wrap gap-3">
+        <div class="d-flex flex-wrap gap-3 responsive-actions">
             @forelse ($application->activeRecommendation->funeralAssistanceType?->documentTemplates ?? [] as $template)
                 <a href="{{ route('application.templates.download', [$application, $template]) }}"
                     class="btn btn-sm btn-primary" data-no-loader>
-                    <x-icon.font-awesome class="fa-file-word" /> Download {{ $template->name }} (.docx)
+                    <x-icon.font-awesome class="fa-file-word" /> <span>Download {{ $template->name }} (.docx)</span>
                 </a>
             @empty
                 <p class="text-muted mb-0">No accessory documents are configured for this funeral assistance type.</p>

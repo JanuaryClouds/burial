@@ -54,7 +54,7 @@
             </div>
         @endforeach
         <button type="button" class="btn btn-sm btn-light-primary" wire:click="addFamilyMember">Add Family Member</button>
-        <x-slot:footer>
+        <x-slot:footer class="responsive-actions">
             <a class="btn btn-sm btn-light" href="{{ route('walk-in.index') }}">Back to Intakes</a>
             <button type="button" class="btn btn-sm btn-primary" wire:click="save" wire:loading.attr="disabled">Save Draft &amp; Review</button>
         </x-slot:footer>

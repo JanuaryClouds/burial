@@ -9,21 +9,21 @@
 				<x-slot:header>Application Summary</x-slot:header>
 				<livewire:application.summary :application="$application"
 					defer />
-				<x-slot:footer>
+				<x-slot:footer class="responsive-actions">
 					<a wire:navigate href="{{ route('application.show', $application) }}"
 						class="btn btn-sm btn-light">
 						<x-icon.font-awesome class="fa-up-right-from-square" />
-						Show Application
+						<span>Show Application</span>
 					</a>
 					<a wire:navigate href="{{ route('client.show', $application->client) }}"
 						class="btn btn-sm btn-light">
 						<x-icon.font-awesome class="fa-up-right-from-square" />
-						Show Client
+						<span>Show Client</span>
 					</a>
 					<a wire:navigate href="{{ route('beneficiary.show', $application->beneficiary) }}"
 						class="btn btn-sm btn-light">
 						<x-icon.font-awesome class="fa-up-right-from-square" />
-						Show Beneficiary
+						<span>Show Beneficiary</span>
 					</a>
 				</x-slot:footer>
 			</x-card>
@@ -70,7 +70,7 @@
 							<x-button wire:click="$set('createNew', true)"
 								class="btn btn-sm btn-primary">
 								<x-icon.font-awesome class="fa-plus" />
-								Create New Recommendation
+								<span>Create New Recommendation</span>
 							</x-button>
 						</x-slot:options>
 					</x-alert>
@@ -99,22 +99,20 @@
 							:required="true" />
 					@endif
 					@if ($form->funeralAssistanceTypeUuid && $form->workflowUuid && $form->modeOfAssistanceId && $form->amountExtended)
-						<x-slot:footer>
+						<x-slot:footer class="responsive-actions">
 							@if ($createNew)
 								<x-button wire:click="$set('createNew', false)"
 									class="btn-sm btn-light">
 									<x-icon.font-awesome class="fa-xmark" />
-									Cancel
+									<span>Cancel</span>
 								</x-button>
 							@endif
-							<div class="d-flex justify-content-end gap-2">
-								<x-button wire:click='save'
-									wire:loading.attr='disabled'
-									class="btn-sm btn-success">
-									<i class="fa-solid fa-floppy-disk"></i>
-									Save
-								</x-button>
-							</div>
+							<x-button wire:click='save'
+								wire:loading.attr='disabled'
+								class="btn-sm btn-success">
+								<i class="fa-solid fa-floppy-disk"></i>
+								<span>Save</span>
+							</x-button>
 						</x-slot:footer>
 					@endif
 				@endif

@@ -32,17 +32,17 @@
 			drafted Client records and drafted Beneficiary records. Please make sure to prepare the documents stated before
 			submitting a client record, for uploading into the system.
 		</p>
-		<x-slot:footer>
+		<x-slot:footer class="responsive-actions">
 			<a wire:navigate href="{{ route('beneficiary.index') }}"
 				class="btn btn-light btn-sm">
 				<x-icon.font-awesome class="fa-xmark" />
-				Cancel
+				<span>Cancel</span>
 			</a>
 			<x-button wire:click="save"
 				wire:loading.attr='disabled'
 				class="btn-sm btn-success">
 				<x-icon.font-awesome class="fa-floppy-disk" />
-				Save As Draft
+				<span>Save As Draft</span>
 			</x-button>
 		</x-slot:footer>
 	</x-card>

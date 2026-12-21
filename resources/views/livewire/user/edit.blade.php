@@ -73,24 +73,24 @@
             @endif
         @endif
 	@endrole
-	<div class="d-flex justify-content-end align-items-center gap-4">
+	<div class="d-flex justify-content-end align-items-center gap-4 responsive-actions">
 		@role('superadmin')
 			<a href="{{ route('user.index') }}"
 				class="btn btn-sm btn-light">
 				<x-icon.font-awesome class="fa-xmark" />
-				Cancel
+				<span>Cancel</span>
 			</a>
 		@else
 			<a href="{{ back()->getTargetUrl() }}"
 				class="btn btn-sm btn-light">
 				<x-icon.font-awesome class="fa-xmark" />
-				Cancel
+				<span>Cancel</span>
 			</a>
 		@endrole
 		<x-button wire:click='save'
 			class="btn-sm btn-success">
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Save
+			<span>Save</span>
 		</x-button>
 	</div>
 </div>

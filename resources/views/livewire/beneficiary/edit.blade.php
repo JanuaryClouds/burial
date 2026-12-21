@@ -17,17 +17,17 @@
 		@include('beneficiary.partials.address')
 		{{-- end::Address --}}
 	</div>
-	<x-slot:footer>
+	<x-slot:footer class="responsive-actions">
 		<a wire:navigate href="{{ route('beneficiary.show', $beneficiary) }}"
 			class="btn btn-sm btn-light">
 			<x-icon.font-awesome class="fa-xmark" />
-			Cancel
+			<span>Cancel</span>
 		</a>
 		<x-button class="btn-sm btn-success"
 			wire:click="save"
 			wire:loading.attr="disabled">
 			<x-icon.font-awesome class="fa-floppy-disk" />
-			Update as Draft
+			<span>Update as Draft</span>
 		</x-button>
 	</x-slot:footer>
 </x-card>

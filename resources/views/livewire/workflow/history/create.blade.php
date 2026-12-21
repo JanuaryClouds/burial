@@ -16,16 +16,16 @@
 				Log Processing
 			</x-slot:header>
 			{{-- start::Date In --}}
-			<div class="row">
-				<div class="col-4">
+			<div class="row g-3 responsive-date-row">
+				<div class="col-12 col-sm-4">
 					<x-button wire:click="setDateInToNow"
 						wire:loading.remove
 						class="btn-primary">
 						<x-icon.font-awesome class="fa-calendar-check" />
-						Date In
+						<span>Date In</span>
 					</x-button>
 				</div>
-				<div class="col-8">
+				<div class="col-12 col-sm-8">
 					<x-form.input wire:model.live='dateIn'
 						name="dateIn"
 						required
@@ -87,16 +87,16 @@
 			@if ($toStageUuid)
 				<div class="separator separator-dashed my-4"></div>
 				{{-- start::Date Out --}}
-				<div class="row">
-					<div class="col-4">
+				<div class="row g-3 responsive-date-row">
+					<div class="col-12 col-sm-4">
 						<x-button wire:click="setDateOutToNow"
 							wire:loading.remove
 							class="btn-primary">
 							<x-icon.font-awesome class="fa-calendar-check" />
-							Date Out
+							<span>Date Out</span>
 						</x-button>
 					</div>
-					<div class="col-8">
+					<div class="col-12 col-sm-8">
 						<x-form.input wire:model.live='dateOut'
 							name="dateOut"
 							readonly
@@ -121,7 +121,7 @@
 						wire:loading.remove
 						class="btn-sm btn-success">
 						<x-icon.font-awesome class="fa-floppy-disk" />
-						Save
+						<span>Save</span>
 					</x-button>
 				</x-slot:footer>
 			@endif

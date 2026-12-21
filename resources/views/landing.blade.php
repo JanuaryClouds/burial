@@ -12,6 +12,9 @@
 			@include('guest.partials.services')
 			@include('guest.partials.clients')
 			@include('guest.partials.documents')
+			<div class="container-xxl py-5">
+				<x-faq-list :faqs="$faqs" />
+			</div>
 		</div>
 	</div>
 	@include('partials.landing-footer')

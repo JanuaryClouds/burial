@@ -16,12 +16,12 @@
 		@include('client.partials.social-information')
 		{{-- end::Social Information --}}
 	</div>
-	<x-slot:footer>
+	<x-slot:footer class="responsive-actions">
 		<a wire:navigate href="{{ route('client.index') }}"
 			class="btn btn-sm btn-light"
 			role="button">
 			<x-icon.font-awesome class="fa-xmark" />
-			Cancel
+			<span>Cancel</span>
 		</a>
 		<x-button class="btn-sm btn-success"
 			wire:click="save"

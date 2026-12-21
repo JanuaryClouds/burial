@@ -3,19 +3,19 @@
 	@if ($beneficiaryUuid)
 		<livewire:beneficiary.show :uuid="$beneficiaryUuid"
 			defer />
-		<x-slot:footer>
+		<x-slot:footer class="responsive-actions">
 			@if ($beneficiaryUuid)
 				<a wire:navigate href="{{ route('beneficiary.edit', $beneficiaryUuid) }}"
 					class="btn btn-sm btn-light">
 					<x-icon.font-awesome class="fa-pencil" />
-					Edit Beneficiary Draft
+					<span>Edit Beneficiary Draft</span>
 				</a>
 			@endif
 			<x-button wire:click="$set('beneficiaryUuid', '')"
 				wire:loading.attr='disabled'
 				class="btn-sm btn-danger">
 				<x-icon.font-awesome class="fa-xmark" />
-				Unselect Beneficiary Draft
+				<span>Unselect Beneficiary Draft</span>
 			</x-button>
 		</x-slot:footer>
 	@else
@@ -35,7 +35,7 @@
 					class="btn btn-sm btn-primary"
 					role="button">
 					<x-icon.font-awesome class="fa-up-right-from-square" />
-					Draft a New Beneficiary
+					<span>Draft a New Beneficiary</span>
 				</a>
 			</x-slot:options>
 		</x-alert>

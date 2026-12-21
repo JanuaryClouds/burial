@@ -48,11 +48,11 @@
 				label="Monthly Income" />
 		</div>
 	</div>
-	<div class="d-flex justify-content-end align-items-center gap-2">
+	<div class="d-flex justify-content-end align-items-center gap-2 responsive-actions">
 		<a wire:navigate href="{{ route('beneficiary.show', $member->beneficiary) }}"
 			class="btn btn-sm btn-light">
 			<x-icon.font-awesome class="fa-xmark" />
-			Cancel
+			<span>Cancel</span>
 		</a>
 		@can('update', [\App\Models\BeneficiaryFamily::class, $member])
 			<x-button wire:click='save'
@@ -60,7 +60,7 @@
 				wire:dirty
 				class="btn-sm btn-success">
 				<x-icon.font-awesome class="fa-floppy-disk" />
-				Save Changes
+				<span>Save Changes</span>
 			</x-button>
 		@endcan
 	</div>
